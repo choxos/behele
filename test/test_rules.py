@@ -6,6 +6,7 @@ import json
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
@@ -31,6 +32,11 @@ SEEDS = {
                 [["^", "ه"], ["ن"]],
             ],
             "not_words": ["مهم"],
+            "stems": [
+                ["میهمان", [2], False], ["بەمیهمان", [4], False], ["بە‌میهمان", [5], False],
+                ["مەهدی", [2], False], ["شاه", [2], True], ["بەهرە", [2], True],
+            ],
+            "endings": ["", "ە", "ەکان", "ەکەت", "کان"],
         }},
         "wrong": {
             "جارڕع": "جارڕغ", "بڵا": "بڵە", "ڵا": "ڵە", "بلا": "بلە", "لا": "لە",
@@ -41,8 +47,11 @@ SEEDS = {
         },
         "near": [
             ["before", "گوڵ", "بەس", "بەش"], ["after", "گوڵ", "بەس", "بەش"],
+            ["after", "کوڕ", "بەس", "بەل"], ["before", "دەنگ", "بەس", "بەش"],
             ["before", "ئەم", "ژە", "ژێ"], ["after", "ئەم", "ژە", "ژێ"],
+            ["after", "0", "سالی", "ساڵی"],
         ],
+        "near_prefer_left": {"بەس": ["دەنگ"]},
         "join_next": {"دە": ["چم", "ئەم"]},
         "join_prev": {"تر": ["گەورە"]},
     },
@@ -53,25 +62,39 @@ SEEDS = {
             "şagj": "şaxj", "çavv": "çav", "şeet": "şert", "fifli": "fifla",
             "fli": "fle", "jibo": "ji bo", "berf": "berx", "ev": "er", "bêhele": "",
             "eve": "ev", "ijx": "îjx", "şar": "şêr", "xep": "xwep", "ab": "ba", "azadı": "azadî", "ivx": "îvx",
+            "guzan": "gûzan",
         },
-        "near": [["before", "roj", "xas", "xan"], ["after", "roj", "xas", "xan"]],
+        "wrong_lowercase": ["guzan"],
+        "near": [
+            ["before", "roj", "xas", "xan"], ["after", "roj", "xas", "xan"],
+            ["before", "roj", "sivarx", "sivarê", "lowercase"],
+            ["after", "roj", "mezinx", "mezinê", "lowercase"],
+            ["after", "roj", "xalx", "xalê", "lowercase"],
+            ["after", "roj", "xalx", "xalû"],
+            ["before", "roj", "fîx", "fêx", "lowercase"],
+        ],
         "join_next": {"bi": ["çe"]},
-        "join_prev": {"tir": ["mezin"]},
+        "join_prev": {"tir": ["mezin"], "te": ["pêk"]},
     },
 }
 
 CASES = {
     "ckb": [
-        "[بەد]", "([بەد])،[بەد]!", "٣[بەد]7", "[بەد] [بەد]", "ئەبەد بەدۆ بەدا",
+        "[بەد]", "([بەد])،[بەد]!", "٣بەد7", "[بەد] [بەد]", "ئەبەد بەدۆ بەدا",
         "بەدژ ڕبەد بەد‌ ‌بەد", "ڤبەد", "بەدۏ", "[بَەد]", "[دَەهَە]", "[بَّەد]",
         "[لا] [بلا] [ڵا] [بڵا]", "[لَا] [ڵَا] [بڵَا]", "بڵابەد بەدڵا",
         "[لآ] [بلآ] [لأ] [بلأ] [لإ] [بلإ] [لٱ] [بلٱ]", "[بلَآ]",
         "[ئۆڕڵێڤاھ]", "گوڵ [بەس]، [بەس] گوڵ", "ڕگوڵ بەس، بەس گوڵە",
         "گوڵ بەس، بەس گوڵ", "[دە] چم، گەورە [تر]", "ڕدە چم دە چمە گەورە ترە",
         "[كورت] [كورت]", "{ك}تاب، عل{ي}", "{ى}", "{ه}‌", "[به]‌[د]", "بھ‌د",
-        "[دەه]‌ دە{ه}‌ڕ بێهەڵە", "مدينة جديدة في لبنان", "إلى بيروت", "الكويت في العالم", "العربي",
+        "دەه‌ دەه‌ڕ بێهەڵە", "مدينة جديدة في لبنان", "إلى بيروت", "الكويت في العالم", "العربي",
         "«قضية كبرى»", "{ك}ورتن{ي}", "الله", "كـالله ـالله", "{ك}ـمال",
         "ئێم{ه}", "نی{ه}", "{ه}", "{ه}‌ڕ", "ھ ڕھ بەهار ناهێڵێت", "ئ{ه}‌مڕۆک{ه}",
+        "شاه‌زادە پەناگاه‌ بلاه‌ بەه‌ کوه‌ستان ب{ه}‌هار ئ{ه}‌م", "العربية.\nه[ه]ر",
+        "9ك ك9 ٢ك ك٢ @ك ك@ www.ك WWW.ك كورد@ @كورت كورت9",
+        "abc@کەس کهس۲ کەهس9 9کهس @کهس کهس@ www.کهس ئێمه9 www.ئێمه",
+        "{ك} ک[ه]س ئێم{ه}",
+        "کـ[ه]س ک[ه]ـس", "خانه من\nئێم{ه}", "ورالیاـــ!!!!!!!!!! ه[ه]ر",
         "پەناه شاه گوناه بەه", "کوه، نکـو{ه}", "کوهان", "خانه من",
         "ئێم{هَ}!", "ئ[ه]م", "[ئه]‌[مزه]", "[ده] چم", "[ده]‌ چم",
         "گ{ه}‌ور{ه}‌ [تر]", "گ{ه}‌ور{ه} [تر]", "ئ{ه}‌م [ژه]", "[ژه] ئ{ه}‌م", "[ژه]‌ ئ{ه}‌م", "[ده] ئ{ه}‌م",
@@ -80,17 +103,43 @@ CASES = {
         "مهم زم[ه]م م[ه]ما", "بەهار ناهێڵێت فەرهاد", "ک[هه]س", "[ئهمزه]",
         "گ[ه]ور{ه} [تر]", "کَ[هَ]س", "کھس ھ[ه]ر", "[ه]ڕ", "مار ه{ه}‌ر",
         "ه[ه]ن ڕههن", "ک[ه]ڵا", "{ه}‌هر ه‍هر", "ئێم{ﻪ} ک[ﻬ]س ﻟ{ﻪ} {ﻛ}وردﻯ",
+        "میهمانێک میهمان[ه]کان م[ه]هدی م[ه]هدی[ه]کەت ب[ه]میهمان[ه]کان",
+        "بە‌میهمان[ه]کان شاه شاه[ه]کان شاهزادە",
+        "ب{ه}‌میهمان ب[ه]هرەکان",
+        "[سالی] ١٩٩٩ [سالی] 2024 [سالی] (۱۴۰۳) سالی هایفرۆن",
+        "گوڵ [بەس] کوڕ. دەنگ [بەس] کوڕ.",
 
     ],
     "kmr": [
-        "[ev]", "[Ev] [EV] [ev]", "([Çavv]), [ŞAGJ]!", "4[berf]5",
-        "šev evi evîm ev' ev’ 'ev", "evß æev Āev", "ev‌ ‌ev", "ev\u0301", "Bêhele BÊHELE",
+        "'[ev]' ‘[ev]’ ev’yê", "ev@x ev.txt x.ev _ev ev9",
+        "[ev]", "[Ev] [EV] [ev]", "([Çavv]), [ŞAGJ]!", "4berf5",
+        "šev evi evîm [ev]' [ev]’ '[ev] evʼ", "evß æev Āev", "ev‌ ‌ev", "ev\u0301", "Bêhele BÊHELE",
         "[fifli] [FIFLI] [fli]", "xev [eve] evet", "[ŞEET] [jibo]", "roj [xas]",
         "[xas] roj", "broj xas xas rojê", "roj xas xas roj", "[bi] çe mezin [tir]",
         "xbi çe bi çer mezin tirr", "{Ä} [şär]", "[ijx]", "[azadı] AZADI AZADİ Azadi [Azadı]",
-        "[ivx] [IVX] İVX ıvx", "ba{ș́} BA{Ș́}", "́ev roj ́xas",
+        "Bi Çe [Bi] çe [bi] çe",
+        "[guzan] Guzan GUZAN",
+        "[ivx] [IVX] İVX ıvx", "ba{s\u0326} pe\u0302k [te]", "ba{ș́} BA{Ș́}", "́ev roj ́xas",
+        "roj [sivarx], ROJ [sivarx], roj Sivarx, roj SIVARX, ROJ sivArx",
+        "[mezinx] RoJ, mezinX ROJ, [xalx] ROJ, [XALX] roj",
+        "ROJ [fîx] ROJ [fi\u0302x] ROJ FI\u0302x ROJ Fîx",
+        "@baș baș@ 9baș baș٢ www.baș WWW.baș baș9 baș@example.org ba{ș}",
     ],
 }
+
+BO_CASES = [
+    (f"{left} [بو]{suffix}", hint)
+    for left in ("ئەوە", "چی", "کوێ", "کێ")
+    for suffix, hint in (
+        *((f" {word}", "ۆ") for word in (
+            "من", "تۆ", "ئێمە", "ئێوە", "ئەوان", "خۆم", "خۆت", "خۆی", "خۆمان", "خۆتان", "خۆیان",
+        )),
+        *((f" {word}", "و") for word in ("کە", "لە", "و", "بە", "کاتێک", "تا", "دوای")),
+        ("", "و"), (".", "و"), (" ، من", "و"), ("؟", "و"),
+        (" ئەو", "و" if left == "کێ" else ""),
+        (" هات", "و" if left == "کێ" else ""),
+    )
+]
 
 OPTIONS = {
     "ckb": [
@@ -108,6 +157,7 @@ OPTIONS = {
         ("[EV] [ŞAGJ]", "kmr", {"c2sc": True}), ("[ijx]", "kmr", {"salt": True}),
         ("AZADI AZADİ", "kmr", {"c2sc": True}),
         ("[fifli]", "kmr", {"liga": False}),
+        ("ROJ [sivarx] roj SIVARX", "kmr", {"c2sc": True}),
     ],
 }
 
@@ -136,6 +186,12 @@ def without(shaping, prefixes):
 
 def check_tables(path):
     with TTFont(path) as font:
+        assert round(font["head"].fontRevision, 3) == 1.1, path
+        for platform, encoding, language in ((3, 1, 0x409), (1, 0, 0)):
+            names = font["name"]
+            family = names.getName(6, platform, encoding, language).toUnicode()
+            assert names.getName(3, platform, encoding, language).toUnicode() == f"1.100;BEHE;{family}", path
+            assert names.getName(5, platform, encoding, language).toUnicode() == "Version 1.100", path
         gdef = font["GDEF"].table
         mark_sets = gdef.MarkGlyphSetsDef.Coverage
         classes = gdef.GlyphClassDef.classDefs
@@ -243,6 +299,11 @@ def main():
             *((case, None, {}) for case in CASES[lang]), *OPTIONS[lang],
         ])
         if lang == "kmr":
+            with patch("build_font.CHUNK", 4):
+                build(lang, False, seed_file(lang, directory), directory)
+            errors += check(load(font_path), original, lang, [
+                (case, None, {}) for case in CASES[lang] if "sivarx" in case or "mezinx" in case
+            ])
             explicit = directory / "explicit_codes_kmr.json"
             explicit.write_text(json.dumps({
                 "codes": {"İ": "i", "ı": "i"}, "wrong": {"ivx": "îvx"},
@@ -257,7 +318,13 @@ def main():
             build(lang, False, args.rules, directory)
         check_tables(font_path)
         cases = json.loads(args.cases.read_text(encoding="utf-8"))
-        errors += check(load(font_path), original, lang, [(case, None, {}) for case in cases])
+        production = [(case, None, {}) for case in cases]
+        data = json.loads(args.rules.read_text(encoding="utf-8"))
+        if lang == "ckb" and data.get("remove_zwnj"):
+            production.extend(("رادیۆ شاه‌زادە بێ‌لایەن", tag, {}) for tag in ("ar", "fa", "ur"))
+        if lang == "ckb" and data.get("regional", {}).get("terminal_be"):
+            production.extend((case, None, {}) for case, _ in BO_CASES)
+        errors += check(load(font_path), original, lang, production)
     return bool(errors)
 
 

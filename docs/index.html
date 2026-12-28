@@ -1,321 +1,454 @@
 <!doctype html>
 <html lang="ckb" dir="rtl">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="description" content="Proofread Sorani and Kurmanji with Bêhele.">
-<meta property="og:title" content="Bêhele · بێهەڵە">
-<meta property="og:url" content="https://choxos.github.io/behele/">
-<meta property="og:image" content="https://choxos.github.io/behele/preview.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffc61a' d='M0 0h24v24H0z'/%3E%3Cpath d='M5 15h14v2H5z'/%3E%3C/svg%3E">
-<title>بێهەڵە</title>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name=description content="بێهەڵە هەڵەی ڕێنووس لە دەقی سۆرانی و کورمانجیدا نیشان دەدات. Review Kurdish spelling suggestions in the browser before copying your text.">
+<meta name=author content=choxos>
+<meta name=color-scheme content="light dark">
+<meta name=theme-color content="#faf9f6" media="(prefers-color-scheme: light)">
+<meta name=theme-color content="#171716" media="(prefers-color-scheme: dark)">
+<link rel=canonical href=https://choxos.github.io/behele/>
+<link rel=license href=https://github.com/choxos/behele/blob/main/LICENSE>
+<meta property=og:type content=website>
+<meta property=og:site_name content=Bêhele>
+<meta property=og:title content="بێهەڵە | فۆنتی ڕێنووس | Kurdish proofreading font">
+<meta property=og:description content="بێهەڵە هەڵەی ڕێنووس لە دەقی سۆرانی و کورمانجیدا نیشان دەدات. Review Kurdish spelling suggestions in the browser before copying your text.">
+<meta property=og:url content=https://choxos.github.io/behele/>
+<meta property=og:locale content=cb_IQ>
+<meta property=og:locale:alternate content=ku_TR>
+<meta property=og:locale:alternate content=en_US>
+<meta property=og:image content=https://choxos.github.io/behele/preview.png>
+<meta property=og:image:width content=1200>
+<meta property=og:image:height content=630>
+<meta property=og:image:type content=image/png>
+<meta property=og:image:alt content="The name Bêhele in Sorani on yellow, with a red line under the mistake and the corrected name beside it.">
+<meta name=twitter:card content=summary_large_image>
+<meta name=twitter:title content="بێهەڵە | فۆنتی ڕێنووس | Kurdish proofreading font">
+<meta name=twitter:description content="بێهەڵە هەڵەی ڕێنووس لە دەقی سۆرانی و کورمانجیدا نیشان دەدات. Review Kurdish spelling suggestions in the browser before copying your text.">
+<meta name=twitter:image content=https://choxos.github.io/behele/preview.png>
+<meta name=twitter:image:alt content="The name Bêhele in Sorani on yellow, with a red line under the mistake and the corrected name beside it.">
+<link rel=icon type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffc61a' d='M0 0h24v24H0z'/%3E%3Cpath fill='%23181818' d='M16 6l2.4.7c1 5.7-3.2 10.3-11.5 9.7l-.6-2.4C13 15 16 11 16 6Z'/%3E%3Cpath stroke='%23b82026' stroke-linecap='round' d='M7 19h11'/%3E%3C/svg%3E">
+<link rel=apple-touch-icon sizes=180x180 href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AgMAAABAo+6hAAAADFBMVEX/xhoYGBi4ICYAAAAkFudBAAABS0lEQVR42u2XLXLDMBCFnxyFFImEh/cSOkJAMtM79DzlPYCBj6BLhIeHmNdjlRQ0+ln5Ac/YM/tYJl+en9e71gZQqVQqlUql2pNs8rkTaXNlaJgLQ+N4YWgcPUPj5BmaSqJ0oon3dlrBDdPj/nJbAAjreLsVc3sAcQsVNLz3tJS2K+Z2vPe4lPa8d1hIG+ouLZI2EWmXvZQ75iYl2mQFlGiblUSiHfXkfVYSgTZUV9nCqdY1Yo8Lac8kOeU9Vaf/FqS4yDvZ1Uq0yffASRjrG4BnAHAtjVn6DG7plWO/3sYxMnQMEh0aQWTvgaGj3CdjI4joPTB0pOayb9AvQZ/MNPwEgo4Dc5L07XMniqGr3sXQKtUG9PJGfvsuEPNHpb/PrQk4/P/iq3j591D8ZWVGz1v/TzKXkUelJvfSJoDPSpJHCZ61hVUqlWr3+gXWrjfqRiVf2wAAAABJRU5ErkJggg==">
+<title>بێهەڵە | فۆنتی ڕێنووس | Kurdish proofreading font</title>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":["SoftwareApplication","SoftwareSourceCode"],
+"name":"Bêhele","alternateName":"بێهەڵە","inLanguage":["ckb","kmr"],
+"offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,
+"license":"https://github.com/choxos/behele/blob/main/LICENSE",
+"url":"https://choxos.github.io/behele/","image":"https://choxos.github.io/behele/preview.png",
+"codeRepository":"https://github.com/choxos/behele"}
+</script>
 <script>
+const soraniTitle = document.title;
 const families = { ckb: "Sorani", kmr: "Kurmanji" };
 function storage(key, value) {
-  try {
-    if (value === undefined) return localStorage.getItem("behele." + key);
-    localStorage.setItem("behele." + key, value);
-  } catch {}
+	try {
+		if (value === undefined) return localStorage.getItem("behele." + key);
+		localStorage.setItem("behele." + key, value);
+	} catch {}
 }
 const hash = () => location.hash.slice(1);
 const first = [hash(), storage("lang"), "ckb"].find(lang => Object.hasOwn(families, lang));
 const firstNotes = storage("notes") !== "false";
 const fontFile = (lang, notes) => `Behele${families[lang]}${notes ? "Notes" : ""}-Regular.woff2`;
 document.head.insertAdjacentHTML("beforeend",
-  `<link rel="preload" as="font" crossorigin href="${fontFile(first, firstNotes)}">`);
+	`<link rel="preload" as="font" crossorigin href="${fontFile(first, firstNotes)}">`);
 const copy = {
-  ckb: {
-    language: "زمانی دەق",
-    notes: "پیتە سەوزەکان", editor: "دەقەکەت",
-    fix: "ڕاستکردنەوە و کۆپیکردن", undo: "گەڕاندنەوە", sample: "دەقی نموونە", clear: "سڕینەوە",
-    marked: "فۆنتەکە چی نیشان دەدات؟",
-    red: "هێڵی سوور هەڵەی ڕێنووس نیشان دەدات.",
-    medial: "لە ناو وشەکەدا «ه» بە هەڵە لە جیاتی «ە» نووسراوە.",
-    final: "لە کۆتایی وشەکەدا «ه» بە هەڵە لە جیاتی «ە» نووسراوە.",
-    near: "ئەم وشەیە بە خۆی ڕاستە، بەڵام لەگەڵ وشەی تەنیشتی ناگونجێت.",
-    blue: "هێڵی شین لە ژێر پیتێکە کە ڕاست دەردەکەوێت، بەڵام کۆدەکەی هەڵەیە.",
-    join: "بۆشاییەک بسڕەوە کە کەوانەیەکی سەوزی لە ژێردایە.",
-    theme: "ڕووکار", themes: ["سیستەم", "ڕووناک", "تاریک"], slider: "ژمارەی پیتەکان",
-    how: "فۆنتەکە چۆن هەڵە دەبینێت؟",
-    drawing: "بەسەر وشەکەدا ڕابکێشە یان دوگمەکانی تیر بەکاربهێنە تا پیت زیاد بکەیت. هێڵەکە لەگەڵ پیتی کۆتایی دەردەکەوێت.",
-    downloads: "داگرتنی فۆنتەکان", css: "کۆپیکردنی CSS", cssLabel: "کۆدی CSS", marks: "نیشانە",
-    limits: "سنووری فۆنتەکە",
-    coverage: "فۆنتەکە هەندێک هەڵە نادۆزێتەوە. هەندێک جاریش هێڵ لە ژێر وشەیەکی ڕاستدا دەکێشێت، بە تایبەتی لە ژێر ناوەکاندا. ڕێزمان ناپشکنێت.",
-    editing: "تا لە دوگمەی «ڕاستکردنەوە و کۆپیکردن» کلیک نەکەیت، دەقەکەت ناگۆڕێت. ئەگەر لە ژێر وشەیەکدا هێڵ نەبێت، بەو مانایە نییە کە وشەکە ڕاستە.",
-    plain: "تەنها هێڵ", annotated: "هێڵ و پیتی سەوز",
-    install: "پەڕگەی TTF لە کۆگای پڕۆژەکە دابگرە، بیکەرەوە و کلیک لە دوگمەی دامەزراندن بکە.",
-    source: "کۆگای پڕۆژەکە لە GitHub",
-    loading: "بارکردن…", fontError: "فۆنتەکە بار نەبوو.",
-    empty: "سەرەتا دەقێک بنووسە.", unavailable: "یاساکانی ڕاستکردنەوە بەردەست نین.",
-    fixed: n => `${count(n)} هەڵە ڕاست کرایەوە.`, none: "هیچ هەڵەیەک ڕاست نەکرایەوە.",
-    left: n => `${count(n)} هەڵە ماوە بۆ پشکنین.`,
-    copied: "دەقەکە کۆپی کرا.", selected: "دەقەکە هەڵبژێردرا. کۆپی بکە.",
-    restored: "دەقی پێشوو گەڕێندرایەوە.",
-  },
-  kmr: {
-    language: "Zimanê nivîsê",
-    notes: "Tîpên kesk", editor: "Nivîsa te",
-    fix: "Rast bike û kopî bike", undo: "Vegere", sample: "Nivîsa mînak", clear: "Nivîsê jê bibe",
-    marked: "Font çi nîşan dide?",
-    red: "Xêza sor şaşiyeke rastnivîsê nîşan dide.",
-    near: "Ev peyv bi tena serê xwe rast e, lê li gel peyva kêlekê nagunce.",
-    blue: "Xêza şîn nîşan dide ku tîp rast xuya dike, lê koda wê cuda ye.",
-    join: "Kevana kesk nîşan dide ku divê valahiyê jê bibî.",
-    theme: "Xuyanî", themes: ["Sîstem", "Ronî", "Tarî"], slider: "Hejmara tîpan",
-    how: "Font çawa şaşiyê dibîne?",
-    drawing: "Ji bo zêdekirina tîpan, li ser peyvê bikişîne an bişkojkên tîran bi kar bîne. Dema ku tîpa dawî zêde dibe, xêz xuya dike.",
-    downloads: "Fontê dakêşe", css: "CSS kopî bike", cssLabel: "Koda CSS", marks: "nîşan",
-    limits: "Sînorên fontê",
-    coverage: "Font hin şaşiyan nabîne. Carinan di bin peyveke rast de jî xêzekê dikişîne, bi taybetî di bin navan de. Font rêzimanê kontrol nake.",
-    editing: "Nivîs tenê dema ku tu li bişkojka «Rast bike û kopî bike» bitikînî diguhere. Peyveke bê xêz jî dikare şaş be.",
-    plain: "Tenê xêz", annotated: "Xêz û tîpên kesk",
-    install: "Pelê TTF ji depoya projeyê dakêşe. Pelê veke û li bişkojka sazkirinê bitikîne.",
-    source: "Depoya projeyê li GitHub",
-    loading: "Bar dibe…", fontError: "Font bar nebû.",
-    empty: "Pêşî tiştekî binivîse.", unavailable: "Rêzikên rastkirinê ne amade ne.",
-    fixed: n => n === 1 ? "Şaşiyek hat rastkirin." : `${count(n)} şaşî hatin rastkirin.`,
-    none: "Tiştek nehat guherandin.",
-    left: n => n === 1 ? "Şaşiyek ma. Wê kontrol bike." : `${count(n)} şaşî man. Wan kontrol bike.`,
-    copied: "Nivîs hat kopîkirin.", selected: "Nivîs hat hilbijartin. Wê kopî bike.",
-    restored: "Nivîsa berê hat vegerandin.",
-  },
-  en: {
-    language: "Text language",
-    notes: "Green hints", editor: "Your text",
-    fix: "Fix and copy", undo: "Undo", sample: "Sample", clear: "Clear",
-    marked: "What it marks",
-    red: "A red underline marks a spelling mistake.",
-    medial: "Inside a word, the font marks ه in red when it stands in for ە.",
-    final: "At the end of a word, the same substitution gets a blue line.",
-    near: "This word is correct on its own, but wrong beside its neighbor.",
-    blue: "A blue underline shows a letter that looks right but uses the wrong character code.",
-    join: "Remove a space when a green bow appears underneath it.",
-    theme: "Theme", themes: ["System", "Light", "Dark"], slider: "Number of letters",
-    how: "How the font sees it",
-    drawing: "Drag across the word or use the arrow keys to add letters. The underline appears when you reach the last letter.",
-    downloads: "Download the fonts", css: "Copy CSS", cssLabel: "CSS code", marks: "marks",
-    limits: "Font limits",
-    coverage: "The font misses some mistakes and sometimes marks a correctly spelled word, especially a name. It does not check grammar.",
-    editing: "Your text stays as you typed it until you press Fix and copy. A word without an underline can still be wrong.",
-    plain: "Underlines only", annotated: "Underlines and green hints",
-    install: "Open the TTF file from the project repository and choose Install.",
-    source: "Project on GitHub",
-    loading: "Loading…", fontError: "The font failed to load.",
-    empty: "Enter text first.", unavailable: "The correction rules are unavailable.",
-    fixed: n => n === 1 ? "One correction was made." : `${count(n)} corrections were made.`,
-    none: "No changes were made.",
-    left: n => n === 1 ? "One mark still needs review." : `${count(n)} marks still need review.`,
-    copied: "Text copied.", selected: "Text selected. Copy it now.",
-    restored: "Previous text restored.",
-  },
-  examples: {
-    ckb: { name: ["بێهەلە", "بێهەڵە"], rows: [
-      ["medial", "کهس", "کەس"], ["final", "ئێمه", "ئێمە"], ["red", "پیویست", "پێویست"],
-      ["near", "دەچێتە نیو", "دەچێتە نێو"], ["join", "دە چم", "دەچم"], ["blue", "كتێب", "کتێب"],
-    ], text: "ئەمڕۆ دە چم بۆ کتێبخانە تا كتێبێکی کوردی وەربگرم. ئێمه کتێبەکانمان بۆ وانەی سبەی پیویستە. هیچ کهس بێ مۆڵەت ناچێتە ژوورەکە، بەڵام مامۆستا دەچێتە نیو ژوورەکە و کتێبەکان دەهێنێت." },
-    kmr: { name: ["Behele", "Bêhele"], rows: [
-      ["red", "cawa", "çawa"], ["near", "pêk te", "pêk tê"],
-      ["join", "di cive", "dicive"], ["blue", "baș", "baş"],
-    ], text: "Îro ez ji bo zarokan çîrokek bi kurdî dinivîsim. Çîroka min ji sê beşan pêk te. Koma xwendinê êvarê di cive û em li hev dikin ku çîrok cawa dest pê bike û cawa bi dawî be. Heke çîrok baș be, ez ê wê ji bo zarokan bixwînim." },
-  },
+	ckb: {
+		language: "زمانی دەق",
+		notes: "پیتە سەوزەکان", editor: "دەقەکەت",
+		fix: "پشکنینی گۆڕانکارییەکان", undo: "گەڕاندنەوە", sample: "دەقی نموونە", clear: "سڕینەوە",
+		marked: "فۆنتەکە چی نیشان دەدات؟",
+		red: "هێڵی سوور هەڵەی ڕێنووس نیشان دەدات.",
+		medial: "لە ناو وشەکەدا «ه» بە هەڵە لە جیاتی «ە» نووسراوە.",
+		final: "لە کۆتایی وشەکەدا «ه» بە هەڵە لە جیاتی «ە» نووسراوە.",
+		initial: "لە سەرەتای وشەدا «ڕ» لە جیاتی «ر» بنووسە.",
+		habit: "ئەم شێوەیە لە ژێر کاریگەریی فارسی نووسراوە.",
+		blue: "هێڵی شین هەڵەی کۆدی پیت نیشان دەدات.",
+		zwnj: "جیاکەرەوەی نادیار (ZWNJ) بسڕەوە.",
+		join: "بۆشایی نێوان هەردوو بەشەکە بسڕەوە.",
+		bow: "کەوانەی سەوز بۆشاییەک نیشان دەدات کە دەبێت بسڕدرێتەوە.",
+		theme: "ڕووکار", themes: ["سیستەم", "ڕووناک", "تاریک"], slider: "ژمارەی پیتەکان",
+		how: "فۆنتەکە چۆن هەڵە دەبینێت؟",
+		drawing: "بەسەر وشەکەدا ڕابکێشە یان دوگمەکانی تیر بەکاربهێنە تا پیت زیاد بکەیت. هێڵەکە لەگەڵ پیتی کۆتایی دەردەکەوێت.",
+		downloads: "داگرتنی فۆنتەکان", css: "کۆپیکردنی CSS", cssLabel: "کۆدی CSS", marks: "نیشانە",
+		limits: "سنووری فۆنتەکە",
+		coverage: "فۆنتەکە هەندێک هەڵە نادۆزێتەوە. هەندێک جاریش هێڵ لە ژێر وشەیەکی ڕاستدا دەکێشێت، بە تایبەتی لە ژێر ناوەکاندا. ڕێزمان ناپشکنێت.",
+		editing: "دوگمەکانی «دەقی نموونە» و «سڕینەوە» دەقەکەت دەگۆڕن. پێش کۆپیکردن، هەموو گۆڕانکارییەکان بپشکنە، بە تایبەتی ناوەکان. وشەیەکی بێ هێڵیش دەکرێت هەڵە بێت.",
+		plain: "تەنها هێڵ", annotated: "هێڵ و پیتی سەوز",
+		install: "پەڕگەکانی WOFF2 بۆ وێبن. بۆ کۆمپیوتەر، پەڕگەی TTF دابگرە، بیکەرەوە و «Install» هەڵبژێرە.",
+		source: "داگرتنی پەڕگەکانی TTF",
+		loading: "بارکردن…", fontError: "فۆنتەکە بار نەبوو.",
+		empty: "سەرەتا دەقێک بنووسە.", unavailable: "یاساکانی ڕاستکردنەوە بەردەست نین.",
+		hints: "بۆ هەندێک گۆڕانکاری، پیتی ڕاست بە ڕەنگی سەوز دەردەکەوێت.",
+		reviewHint: "بۆ دۆزینەوەی شوێنی گۆڕانکارییەکە لەسەری بدە. دەتوانیت هەموو شوێنەکان یان هەر شوێنێک بە جیا هەڵبژێریت.",
+		corrected: "جێبەجێکردن و کۆپیکردن", original: "کۆپیکردنی دەقی ناو خانەکە", close: "داخستن",
+		manual: "خۆت ئەمە بپشکنە", accept: "پەسەندکردن", locate: "شوێن لە دەق",
+		space: "بۆشایی", remove: "سڕینەوە", add: "زیادکردن",
+		codeChange: "کۆدی پیت", becomes: "دەبێتە", times: n => `${count(n)} جار`,
+		occurrence: (n, total) => `شوێنی ${count(n)} لە ${count(total)}`,
+		previous: "پێشوو", next: "دواتر", noMarks: "هیچ نیشانەیەک نییە.",
+		summary: (n,m,lead = `${count(n)} گۆڕانکاری`) => `${lead} · ${count(m)} نیشانە بۆ پشکنین`,
+		credits: "سەرچاوەکان", fontLicense: "مۆڵەتی فۆنت (OFL)", codeLicense: "مۆڵەتی کۆد (MIT)",
+		copied: "دەقەکە کۆپی کرا.", selected: "دەقەکە هەڵبژێردرا. کۆپی بکە.",
+		recovered: "دەقی پاشەکەوتکراوی پێشوو گەڕایەوە. بۆ لابردنی «سڕینەوە» بەکاربهێنە.",
+		chosen: (n,t) => `لە ${count(t)} دانە، ${count(n)} هەڵبژێردراون`, after: c => `جیاکەرەوەی نادیار (ZWNJ) لە دوای «${c}» بسڕەوە.`,
+		restored: "دەقی پێشوو گەڕێندرایەوە.",
+	},
+	kmr: {
+		title: "Bêhele | Fonta rastnivîsê | Kurdish proofreading font", language: "Zimanê nivîsê",
+		notes: "Tîpên kesk", editor: "Nivîsa te",
+		fix: "Guherînan kontrol bike", undo: "Vegere", sample: "Nivîsa mînak", clear: "Nivîsê jê bibe",
+		marked: "Font çi nîşan dide?",
+		red: "Xêza sor şaşiyeke rastnivîsê nîşan dide.",
+		near: "Ev peyv bi tena serê xwe rast e, lê li gel peyva kêlekê nagunce.",
+		blue: "Xêza şîn nîşan dide ku tîp rast xuya dike, lê koda wê cuda ye.",
+		join: "Valahiya di navbera her du beşan de jê bibe.",
+		bow: "Kevana kesk valahiya ku divê bê rakirin nîşan dide.",
+		theme: "Xuyanî", themes: ["Sîstem", "Ronî", "Tarî"], slider: "Hejmara tîpan",
+		how: "Font çawa şaşiyê dibîne?",
+		drawing: "Ji bo zêdekirina tîpan, li ser peyvê bikişîne an bişkojkên tîran bi kar bîne. Dema ku tîpa dawî zêde dibe, xêz xuya dike.",
+		downloads: "Fontan dakêşe", css: "CSS kopî bike", cssLabel: "Koda CSS", marks: "nîşan",
+		limits: "Sînorên fontê",
+		coverage: "Font hin şaşiyan nabîne. Carinan di bin peyveke rast de jî xêzekê dikişîne, bi taybetî di bin navan de. Font rêzimanê kontrol nake.",
+		editing: "Bişkojkên «Nivîsa mînak» û «Nivîsê jê bibe» nivîsa te diguherînin. Berî kopîkirinê, hemû guherînan kontrol bike, bi taybetî navan. Peyveke bê xêz jî dikare şaş be.",
+		plain: "Tenê xêz", annotated: "Xêz û tîpên kesk",
+		install: "Pelên WOFF2 ji bo malperan in. Ji bo kompîturê, pelê TTF dakêşe, veke û «Install» hilbijêre.",
+		source: "Pelên TTF dakêşe",
+		loading: "Bar dibe…", fontError: "Font bar nebû.",
+		empty: "Pêşî tiştekî binivîse.", unavailable: "Rêzikên rastkirinê ne amade ne.",
+		hints: "Ji bo hin guherînan tîpa rast bi rengê kesk xuya dike.",
+		reviewHint: "Li guherînê bitikîne ku cihê wê bibînî. Tu dikarî hemû cihan an her cihî bi serê xwe hilbijêrî.",
+		corrected: "Guherînan bi kar bîne û kopî bike", original: "Nivîsa di qutiyê de kopî bike", close: "Bigire",
+		manual: "Vê bi xwe kontrol bike", accept: "Qebûl bike", locate: "Cihê di nivîsê de",
+		space: "Valahî", remove: "Jê bibe", add: "Zêde bike",
+		codeChange: "Koda tîpê", becomes: "dibe", times: n => `${count(n)} car`,
+		occurrence: (n, total) => `Cihê ${count(n)} ji ${count(total)}`,
+		previous: "Berê", next: "Paşê", noMarks: "Tu nîşan tune ne.",
+		summary: (n,m,lead = `${count(n)} guherîn`) => `${lead} · ${count(m)} nîşan ji bo kontrolê`,
+		credits: "Çavkanî", fontLicense: "Lîsansa fontê (OFL)", codeLicense: "Lîsansa kodê (MIT)",
+		copied: "Nivîs hat kopîkirin.", selected: "Nivîs hat hilbijartin. Wê kopî bike.",
+		recovered: "Nivîsa tomarkirî vegeriya. Ji bo rakirina wê «Nivîsê jê bibe» bi kar bîne.",
+		chosen: (n,t) => `Ji ${count(t)}an ${count(n)} hatine hilbijartin`,
+		restored: "Nivîsa berê hat vegerandin.",
+	},
+	en: {
+		language: "Text language",
+		notes: "Green hints", editor: "Your text",
+		fix: "Review changes", undo: "Undo", sample: "Sample", clear: "Clear",
+		marked: "What it marks",
+		red: "A red underline marks a spelling mistake.",
+		medial: "Inside a word, the font marks ه in red when it stands in for ە.",
+		final: "At the end of a word, the same substitution gets a blue line.",
+		near: "This word is correct on its own, but wrong beside its neighbor.",
+		initial: "Use ڕ instead of ر at the start of a Sorani word.",
+		habit: "Persian spelling influences this form.",
+		zwnj: "Remove the zero-width non-joiner (ZWNJ).",
+		blue: "A blue underline shows a letter that looks right but uses the wrong character code.",
+		join: "Remove the space between the two parts.",
+		bow: "A green bow shows which space to remove.",
+		theme: "Theme", themes: ["System", "Light", "Dark"], slider: "Number of letters",
+		how: "How the font sees it",
+		drawing: "Drag across the word or use the arrow keys to add letters. The underline appears when you reach the last letter.",
+		downloads: "Download the fonts", css: "Copy CSS", cssLabel: "CSS code", marks: "marks",
+		limits: "Font limits",
+		coverage: "The font misses some mistakes and sometimes marks a correctly spelled word, especially a name. It does not check grammar.",
+		editing: "Sample and Clear replace your text. Check every change before copying, especially names. A word without an underline can still be wrong.",
+		plain: "Underlines only", annotated: "Underlines and green hints",
+		install: "WOFF2 files are for websites. To install on a computer, download the TTF file, open it, and choose Install.",
+		source: "Download TTF files",
+		loading: "Loading…", fontError: "The font failed to load.",
+		empty: "Enter text first.", unavailable: "The correction rules are unavailable.",
+		hints: "Some changes show the correct letter in green.",
+		reviewHint: "Select a change to find it. Use the count to choose occurrences.",
+		corrected: "Apply changes and copy", original: "Copy editor text", close: "Close",
+		manual: "Check this yourself", accept: "Accept", locate: "Show in text",
+		space: "Space", remove: "Remove", add: "Add",
+		codeChange: "Letter code", becomes: "becomes", times: n => `${count(n)} times`,
+		occurrence: (n, total) => `Occurrence ${count(n)} of ${count(total)}`,
+		previous: "Previous", next: "Next", noMarks: "No marks to review.",
+		summary: (n,m,lead = `${count(n)} ${n === 1 ? "change" : "changes"}`) => `${lead} · ${count(m)} to check`,
+		credits: "Credits", fontLicense: "Font license (OFL)", codeLicense: "Code license (MIT)",
+		copied: "Text copied.", selected: "Text selected. Copy it now.",
+		recovered: "Draft restored. Use Clear to remove it.",
+		chosen: (n,t) => `${count(n)} of ${count(t)} selected`, after: c => `Remove the zero-width non-joiner (ZWNJ) after ${c}.`,
+		restored: "Previous text restored.",
+	},
+	examples: {
+		ckb: { name: ["بێهەلە", "بێهەڵە"], rows: [
+			["red", "بەلام", "بەڵام"], ["initial", "راست", "ڕاست"], ["join", "دە چم", "دەچم"],
+			["habit", "انوسم", "ئەنووسم"], ["zwnj", "بێ\u200cلایەن", "بێلایەن"], ["blue", "كتێب", "کتێب"],
+			["medial", "کهس", "کەس"], ["final", "ئێمه", "ئێمە"],
+		], text: "هەموو ڕۆژێک زور دەنوسم.\nبەلام هەمیشە وشەی راست نادۆزمەوە.\nڕۆژیک دە چم بۆ کتێبخانە.\nلەوێ سەبارەت بە شارە كۆنەکان انوسم." },
+		kmr: { name: ["Behele", "Bêhele"], rows: [
+			["red", "cirok", "çîrok"], ["near", "pêk te", "pêk tê"], ["near", "bi kurdi", "bi kurdî"],
+			["join", "di cive", "dicive"], ["blue", "baș", "baş"],
+		], text: "Ez bi kurdi ji bo zarokan çîrokek dinivîsim. Çîroka min ji sê beşan pêk te. Koma xwendinê êvarê di cive û em li hev dikin ku cirok çawa dest pê bike û çawa bi dawî be. Heke çîrok baș be, ez ê wê ji bo zarokan bixwînim." },
+	},
 };
 </script>
 <style>
-@font-palette-values --night { font-family: Sorani, SoraniNotes, Kurmanji, KurmanjiNotes; base-palette: 1; }
-@font-palette-values --ghost {
-  font-family: Sorani, SoraniNotes, Kurmanji, KurmanjiNotes;
-  override-colors: 0 transparent, 1 transparent, 2 transparent;
+@font-palette-values --night{font-family:Sorani,SoraniNotes,Kurmanji,KurmanjiNotes;base-palette:1}
+@font-palette-values --ghost{
+	font-family:Sorani,SoraniNotes,Kurmanji,KurmanjiNotes;
+	override-colors:0 transparent,1 transparent,2 transparent;
 }
-@font-palette-values --opening { font-family: SoraniNotes, KurmanjiNotes; override-colors: 2 transparent; }
-:root {
-  color-scheme: light;
-  --yellow: #ffc61a; --black: #171716; --page: #faf9f6; --ink: #1b1b1a;
-  --quiet: #444440; --line: #999994; --panel: #efeee9;
-  --g: clamp(16px, 4vw, 72px);
+@font-palette-values --opening{font-family:SoraniNotes,KurmanjiNotes;override-colors:2 transparent}
+:root{
+	color-scheme:light;
+	--yellow:#ffc61a;--black:#171716;--page:#faf9f6;--ink:#1b1b1a;
+	--quiet:#444440;--line:#999994;--panel:#efeee9;
+	--g:clamp(16px,4vw,72px);
 }
-[data-dark] {
-  color-scheme: dark; font-palette: --night;
-  --page: #171716; --ink: #f4f3ee; --quiet: #c2bfb6; --line: #777771; --panel: #242423;
+[data-dark]{
+	color-scheme:dark;font-palette:--night;
+	--page:#171716;--ink:#f4f3ee;--quiet:#c2bfb6;--line:#777771;--panel:#242423;
 }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.65 var(--ui, Tahoma), sans-serif; font-synthesis: none; }
-.proof, .editor, #build-word, #opening { font-family: var(--face), Tahoma, sans-serif; }
-h1, h2 { margin: 0; font-weight: 400; }
-h2 { font-size: clamp(2rem, 5vw, 4.5rem); line-height: 1.13; }
-p { margin: 0; }
-button, input { font: inherit; color: inherit; }
-button { min-height: 44px; padding: 0 .65rem; cursor: pointer; border: 0; background: transparent; }
-button:disabled { cursor: default; opacity: .55; }
-:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-::selection, ::highlight(corrected) { background: var(--yellow); color: var(--black); }
-[hidden] { display: none !important; }
-a { color: inherit; text-underline-offset: .2em; }
-.sheet { height: 100vh; height: calc(100dvh - var(--keyboard, 0px)); display: flex; flex-direction: column; }
-.bar { justify-content: space-between; min-height: 70px; padding: .35rem var(--g); border-bottom: 1px solid var(--line); }
-.bar h1 { font-size: clamp(1.55rem, 4vw, 2.75rem); line-height: 1.32; }
-.bar, .controls, .dock { display: flex; align-items: center; gap: .3rem; }
-.languages { position: relative; display: grid; grid-template-columns: repeat(2, 5.75rem); border: 1px solid var(--line); border-radius: .4rem; isolation: isolate; }
-.languages::before {
-  content: ""; position: absolute; inset-block: 0; left: 0; width: 50%; z-index: -1;
-  background: var(--yellow); border-radius: .3rem; transition: transform .24s ease;
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.65 var(--ui,Tahoma),sans-serif;font-synthesis:none}
+.proof,.editor,#build-word,#opening{font-family:var(--face),Tahoma,sans-serif}
+h1,h2{margin:0;font-weight:400}
+h2{font-size:clamp(2rem,5vw,4.5rem);line-height:1.13}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 .65rem;cursor:pointer;border:0;background:transparent}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+::selection{background:var(--yellow);color:var(--black)}
+[hidden]{display:none !important}
+a{color:inherit;text-underline-offset:.2em}
+.sheet{height:100vh;height:calc(100dvh - var(--keyboard,0px));display:flex;flex-direction:column}
+.bar{justify-content:space-between;min-height:70px;padding:.35rem var(--g);border-bottom:1px solid var(--line)}
+.bar h1{font-size:clamp(1.55rem,4vw,2.75rem);line-height:1.32}
+.bar,.controls,.dock{display:flex;align-items:center;gap:.3rem}
+.languages{position:relative;display:grid;grid-template-columns:repeat(2,5.75rem);border:1px solid var(--line);border-radius:.4rem;isolation:isolate}
+.languages::before{
+	content:"";position:absolute;inset-block:0;left:0;width:50%;z-index:-1;
+	background:var(--yellow);border-radius:.3rem;transition:transform .24s ease;
 }
-[data-script=kmr] .languages::before { transform: translateX(100%); }
-.languages [aria-pressed=true], #english[aria-pressed=true], #fix { color: var(--black); }
-#english[aria-pressed=true], #fix { background: var(--yellow); border-radius: .3rem; }
-#theme, #english { width: 44px; padding: 0; }
-.toggle { min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
-.toggle input { width: 1rem; height: 1rem; accent-color: var(--ink); margin: 0; }
-.editor {
-  flex: 1; min-height: 0; overflow: auto; margin: clamp(12px, 3vh, 42px) var(--g) .35rem; padding: .1em 0 .4em;
-  font-size: clamp(30px, 4.15vw, 60px); line-height: 1.85; white-space: break-spaces;
-  overflow-wrap: anywhere; caret-color: var(--yellow);
+[data-script=kmr] .languages::before{transform:translateX(100%)}
+.languages [aria-pressed=true],#english[aria-pressed=true],#fix{color:var(--black)}
+#english[aria-pressed=true],#fix{background:var(--yellow);border-radius:.3rem}
+#theme,#english{width:44px;padding:0}
+.toggle{min-height:44px;display:inline-flex;align-items:center;gap:.35rem;cursor:pointer}
+.toggle input{width:1rem;height:1rem;accent-color:var(--ink);margin:0}
+.editor{
+	flex:1;min-height:0;overflow:auto;margin:clamp(12px,3vh,42px) var(--g) .35rem;padding:.1em 0 .4em;
+	font-size:clamp(30px,4.15vw,60px);line-height:1.85;white-space:break-spaces;
+	overflow-wrap:anywhere;caret-color:currentColor;
 }
-[data-notes] .editor { line-height: 2.18; }
-.editor[lang=ckb] { font-size: clamp(30px, 4.7vw, 68px); line-height: 2.02; }
-#dock-wrap { padding: 0 var(--g) max(8px, env(safe-area-inset-bottom)); }
-.dock { width: fit-content; margin: auto; padding: .3rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
-.count { min-width: 6.5rem; text-align: center; padding-inline: .55rem; white-space: nowrap; color: var(--quiet); overflow: clip; }
-.count span { display: inline-block; animation: roll .24s; }
-@keyframes roll { from { transform: translateY(85%); opacity: 0; } }
-#status { text-align: center; margin-top: .15rem; min-height: 1.5em; color: var(--quiet); }
-#opening, .scrubber { background: var(--yellow); color: var(--black); font-palette: normal; }
-#opening {
-  position: fixed; inset: 0; z-index: 3; display: grid; place-items: center;
-  pointer-events: none; view-transition-name: sun; animation: release 0s 2.55s forwards;
+[data-notes] .editor{line-height:2.18}
+.editor[lang=ckb]{font-size:clamp(30px,4.7vw,68px);line-height:2.02}
+#dock-wrap{padding:0 var(--g) max(8px,env(safe-area-inset-bottom))}
+.dock{width:fit-content;margin:auto;padding:.3rem;border:1px solid var(--line);border-radius:.45rem;background:var(--panel)}
+.count{min-width:6.5rem;text-align:center;padding-inline:.55rem;white-space:nowrap;color:var(--quiet);overflow:clip}
+.count span{display:inline-block;animation:roll .24s}
+@keyframes roll{from{transform:translateY(85%);opacity:0}}
+#status{text-align:center;margin-top:.15rem;min-height:1.5em;color:var(--quiet)}
+#opening,.scrubber{background:var(--yellow);color:var(--black);font-palette:normal}
+#opening{
+	position:fixed;inset:0;z-index:3;display:grid;place-items:center;
+	pointer-events:none;view-transition-name:sun;animation:release 0s 2.55s forwards;
 }
-@keyframes release { to { visibility: hidden; } }
-#opening-name, #letters-ink { font-palette: --opening; }
-#opening-name { font-size: 28vw; line-height: 1.45; view-transition-name: logo; }
-#opening-name[lang=ckb] { font-size: 30vw; }
-.reveal h1 { view-transition-name: sun; }
-.reveal #wordmark { view-transition-name: logo; }
-::view-transition { pointer-events: none; }
-::view-transition-group(*) { animation-duration: .48s; }
-.scrubber, .details { padding: clamp(2rem, 6vw, 6rem) var(--g); }
-#build-word {
-  display: grid; place-content: center; touch-action: pan-y; user-select: none; cursor: ew-resize;
-  font-size: 28vw; line-height: 1.56; white-space: nowrap; margin-top: max(1rem, 2.5vw);
+@keyframes release{to{visibility:hidden}}
+#opening-name,#letters-ink{font-palette:--opening}
+#opening-name{font-size:28vw;line-height:1.45;view-transition-name:logo}
+#opening-name[lang=ckb]{font-size:30vw}
+.reveal h1{view-transition-name:sun}
+.reveal #wordmark{view-transition-name:logo}
+::view-transition{pointer-events:none}
+::view-transition-group(*){animation-duration:.48s}
+.scrubber,.details{padding:clamp(2rem,6vw,6rem) var(--g)}
+#build-word{
+	display:grid;place-content:center;touch-action:pan-y;user-select:none;cursor:ew-resize;
+	font-size:28vw;line-height:1.56;white-space:nowrap;margin-top:max(1rem,2.5vw);
 }
-#build-word span { grid-area: 1 / 1; }
-#pale, #build-word:not([data-complete]) #letters-ink { font-palette: --ghost; }
-#pale { opacity: .27; }
-#build-word[data-complete] #pale { visibility: hidden; }
-#letters { appearance: none; width: 100%; height: 44px; margin: 0 0 .3rem; background: transparent; cursor: ew-resize; }
-#letters::-webkit-slider-runnable-track { height: 1px; background: currentColor; }
-#letters::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -8px; border-radius: 50%; background: var(--black); }
-#letters::-moz-range-track { height: 1px; background: currentColor; }
-#letters::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--black); }
-.details { border-bottom: 1px solid var(--line); }
-#specimens, #fonts { margin: 2rem 0 0; border-top: 1px solid var(--line); }
-.specimen, #fonts a { width: 100%; display: grid; align-items: center; border-bottom: 1px solid var(--line); }
-.specimen { grid-template-columns: minmax(0, 2fr) 2rem minmax(0, 1fr); gap: .4rem 1.25rem; text-align: start; padding: 1rem 0; }
-.specimen:is(:focus-visible,[aria-pressed=true]) { --wrong: none; --right: block; background: var(--panel); }
-@media (hover: hover) { .specimen:hover { --wrong: none; --right: block; background: var(--panel); } }
-.proof { font-size: clamp(29px, 6vw, 106px); line-height: 1.92; overflow-wrap: anywhere; }
-.wrong { display: var(--wrong, block); }
-.correct { display: var(--right, none); }
-.swap { justify-self: center; font-size: 1.45rem; }
-#fonts { list-style: none; padding: 0; }
-#fonts a { grid-template-columns: 1fr auto; gap: .5rem; min-height: 64px; padding: .5rem 0; text-decoration: none; font-size: clamp(1.35rem, 3vw, 2.8rem); }
-#fonts a:hover, #copy-css { text-decoration: underline; }
-#snippet { margin: 1.5rem 0 .2rem; padding: 1rem; background: var(--panel); white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 monospace; }
-#copy-css { padding-inline: 0; }
-#source-link { display: inline-flex; align-items: center; min-height: 44px; }
-[data-copy=limits] { margin: 1.75rem 0 .4rem; font-size: 1.35rem; font-weight: 400; }
-[data-copy=install], [data-copy=editing] { margin-top: .85rem; }
-[data-copy=install], [data-copy=coverage], [data-copy=editing] { max-width: 66ch; }
-@media (max-width: 680px) {
-  .dock { gap: .15rem; }
-  .controls { gap: .18rem; }
-  .languages button { padding-inline: .35rem; }
-  .languages { grid-template-columns: repeat(2, 5.25rem); }
-  .dock button, .dock .toggle { width: 44px; padding: 0; justify-content: center; }
-  .dock .toggle { gap: 0; }
-  .dock button, .dock span, .count { font-size: 0; }
-  .count { min-width: 2.25rem; }
-  .dock button::before { content: attr(data-icon); font: 21px/1 system-ui; }
-  .count span { font-size: 1rem; }
-  .count[data-loading]::before { content: "…"; font-size: 1rem; }
-  .specimen { grid-template-columns: 1fr 2rem; gap: 0 .4rem; }
-  .swap { grid-area: 1 / 2; }
-  .specimen > :last-child { grid-column: 1; }
+#build-word span{grid-area:1 / 1}
+#pale,#build-word:not([data-complete]) #letters-ink{font-palette:--ghost}
+#pale{opacity:.27}
+#build-word[data-complete] #pale{visibility:hidden}
+#letters{appearance:none;width:100%;height:44px;margin:0 0 .3rem;background:transparent;cursor:ew-resize}
+#letters::-webkit-slider-runnable-track{height:1px;background:currentColor}
+#letters::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-8px;border-radius:50%;background:var(--black)}
+#letters::-moz-range-track{height:1px;background:currentColor}
+#letters::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--black)}
+.details{border-bottom:1px solid var(--line)}
+#specimens,#fonts{margin:2rem 0 0;border-top:1px solid var(--line)}
+.specimen,#fonts a{width:100%;display:grid;align-items:center;border-bottom:1px solid var(--line)}
+.specimen{grid-template-columns:minmax(0,2fr) 2rem minmax(0,1fr);gap:.4rem 1.25rem;text-align:start;padding:1rem 0}
+.specimen[aria-pressed=true]{--wrong:none;--right:block;background:var(--panel)}
+@media (hover:hover) and (pointer:fine){.specimen:hover{background:var(--panel)}}
+.proof{font-size:clamp(29px,6vw,106px);line-height:1.92;overflow-wrap:anywhere}
+.wrong{display:var(--wrong,block)}
+.correct{display:var(--right,none)}
+.swap{justify-self:center;font-size:1.45rem}
+#fonts{list-style:none;padding:0}
+#fonts a{grid-template-columns:1fr auto;gap:.5rem;min-height:64px;padding:.5rem 0;text-decoration:none;font-size:clamp(1.35rem,3vw,2.8rem)}
+#fonts a:hover,#copy-css{text-decoration:underline}
+#snippet{margin:1.5rem 0 .2rem;padding:1rem;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 monospace}
+#copy-css{padding-inline:0}
+#source-link{display:inline-flex;align-items:center;min-height:44px}
+[data-copy=limits]{margin:1.75rem 0 .4rem;font-size:1.35rem;font-weight:400}
+[data-copy=install],[data-copy=editing]{margin-top:.85rem}
+[data-copy=install],[data-copy=coverage],[data-copy=editing]{max-width:66ch}
+@media (max-width:680px){
+	.dock{gap:.15rem}
+	.controls{gap:.18rem}
+	.languages button{padding-inline:.35rem}
+	.languages{grid-template-columns:repeat(2,5.25rem)}
+	.dock button,.dock .toggle{width:44px;padding:0;justify-content:center}
+	.dock .toggle{gap:0}
+	.dock button,.dock span,.count{font-size:0}
+	.count{min-width:2.25rem}
+	.dock button::before{content:attr(data-icon);font:21px/1 system-ui}
+	.count span{font-size:1rem}
+	.count[data-loading]::before{content:"…";font-size:1rem}
+	.specimen{grid-template-columns:1fr 2rem;gap:0 .4rem}
+	.swap{grid-area:1 / 2}
+	.specimen > :last-child{grid-column:1}
 }
-@media (max-width: 420px) {
-  .bar { display: grid; grid-template-rows: 32px 46px; justify-content: stretch; min-height: 96px; }
-  .controls { justify-self: start; }
+@media (max-width:420px){
+	.bar{display:grid;grid-template-rows:32px 46px;justify-content:stretch;min-height:96px}
+	.controls{justify-self:start}
 }
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::view-transition-group(*) { animation-duration: 0s !important; transition: none !important; }
-  #opening { display: none; }
+
+.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.credits{display:flex;flex-wrap:wrap;gap:0 1rem;margin-top:1rem}
+#hint-details{margin-top:1rem}
+#review{
+	position:fixed;inset:auto var(--g) 1rem;margin:0 auto;width:min(42rem,calc(100% - 2 * var(--g)));
+	max-height:52dvh;padding:.75rem 1rem;border:1px solid var(--line);border-radius:.5rem;
+	background:var(--page);color:var(--ink);overscroll-behavior:contain;
+}
+#review::backdrop{background:rgb(0 0 0 / 20%)}
+#review h2{font-size:clamp(1.15rem,3vw,1.7rem)}
+#review header,#review footer,#review-pages{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+#review header{justify-content:space-between}
+#review footer{padding-top:.5rem}
+#review-summary{color:var(--quiet)}
+#review-list{margin:.3rem 0;padding:0;overflow:auto;list-style:none;max-height:min(40dvh,22rem)}
+#review-list:not(:empty){min-height:4rem}
+#review-list details{padding:.35rem}
+#review-list details label{display:flex;gap:.4rem}
+#review-list li{display:grid;grid-template-columns:1fr auto;align-items:center;border-top:1px solid var(--line)}
+#review-list details{grid-column:1/-1}
+#review-list button{ min-width:0;text-align:start;overflow-wrap:anywhere}
+.review-form{white-space:pre-wrap;font-feature-settings:"calt" 0}
+.review-form u{font-weight:700;font-synthesis:weight;text-underline-offset:.16em}
+.review-context,.review-detail{color:var(--quiet)}
+.review-detail{display:block;font-size:.85em}
+#review-list label{min-width:44px;min-height:44px;display:grid;place-items:center}
+#review-list input{accent-color:var(--ink)}
+#copy-corrected{color:var(--black);background:var(--yellow);border-radius:.3rem}
+::highlight(reviewed){background:var(--yellow);color:var(--black)}
+@media (min-width:1050px){
+	#review{inset-block:5rem auto;inset-inline:auto var(--g);margin:0;width:min(28rem,36vw);max-height:80dvh}
+	body:has(#review[open]) .editor{--review-space:calc(2 * var(--g) + min(28rem,36vw));margin-right:var(--review-space)}
+	:root[dir=rtl] body:has(#review[open]) .editor{margin-left:var(--review-space);margin-right:var(--g)}
+}
+@media (max-width:680px){
+	#review{inset:auto 0 0;width:100%;max-width:none;bottom:var(--keyboard,0px);max-height:calc(100dvh - var(--keyboard,0px));
+		padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
+	#review-list{max-height:none}
+}
+@media (prefers-reduced-motion:reduce){
+	*,::before,::view-transition-group(*){animation-duration:0s !important;transition:none !important}
+	#opening{display:none}
 }
 </style>
-
+</head>
 <main>
-  <section class="sheet">
-    <header class="bar">
-      <h1><span id="wordmark">بێهەڵە</span></h1>
-      <div class="controls" dir="ltr">
-        <div class="languages" role="group" data-aria="language">
-          <button id="pick-ckb" lang="ckb" dir="rtl">سۆرانی</button>
-          <button id="pick-kmr" lang="kmr">Kurmancî</button>
-        </div>
-        <button id="english" aria-pressed="false" aria-label="English" lang="en">EN</button>
-        <button id="theme">◐</button>
-      </div>
-    </header>
-    <div id="editor" class="editor" contenteditable="plaintext-only" role="textbox"
-         aria-label="دەقی تۆ" aria-multiline="true" data-aria="editor" spellcheck="false" autocapitalize="off"></div>
-    <div id="dock-wrap">
-      <div class="dock">
-        <button id="fix" data-copy="fix" data-icon="✓"></button>
-        <label class="toggle"><input type="checkbox" id="notes" data-aria="notes" checked><span data-copy="notes"></span></label>
-        <button id="sample" data-copy="sample" data-icon="¶"></button>
-        <button id="clear" data-copy="clear" data-icon="×"></button>
-        <button id="undo" data-copy="undo" data-icon="↶" hidden></button>
-        <output id="count" class="count" aria-live="off"></output>
-      </div>
-      <p id="status" role="status"></p>
-    </div>
-  </section>
-  <section class="scrubber">
-    <h2 data-copy="how"></h2>
-    <div id="build-word" aria-hidden="true"><span id="pale"></span><span id="letters-ink"></span></div>
-    <input id="letters" type="range" min="0" data-aria="slider">
-    <p data-copy="drawing"></p>
-  </section>
-  <section class="details">
-    <h2 data-copy="marked"></h2>
-    <div id="specimens"></div>
-  </section>
-  <section class="details">
-    <h2 data-copy="downloads"></h2>
-    <ul id="fonts"></ul>
-    <p data-copy="install"></p>
-    <a id="source-link" href="https://github.com/choxos/behele" data-copy="source"></a>
-    <pre id="snippet" dir="ltr" tabindex="0" data-aria="cssLabel"></pre>
-    <button id="copy-css" data-copy="css"></button>
-    <h3 data-copy="limits"></h3>
-    <p data-copy="coverage"></p>
-    <p data-copy="editing"></p>
-  </section>
+	<section class=sheet>
+		<header class=bar>
+			<h1><span id=wordmark>بێهەڵە</span></h1>
+			<div class=controls dir=ltr>
+				<div class=languages role=group data-aria=language>
+					<button id=pick-ckb lang=ckb dir=rtl>سۆرانی</button>
+					<button id=pick-kmr lang=kmr>Kurmancî</button>
+				</div>
+				<button id=english aria-pressed=false aria-label=English lang=en>EN</button>
+				<button id=theme>◐</button>
+			</div>
+		</header>
+		<div id=editor class=editor contenteditable=plaintext-only role=textbox aria-multiline=true data-aria=editor spellcheck=false autocapitalize=off></div>
+		<div id=dock-wrap>
+			<div class=dock>
+				<button id=fix data-copy=fix data-icon="✓" aria-haspopup=dialog></button>
+				<label class=toggle><input type=checkbox id=notes data-aria=notes checked><span data-copy=notes></span></label>
+				<button id=sample data-copy=sample data-icon="¶"></button>
+				<button id=clear data-copy=clear data-icon="×"></button>
+				<button id=undo data-copy=undo data-icon="↶" hidden></button>
+				<output id=count class=count aria-live=off></output>
+			</div>
+			<p id=status role=status></p>
+			<p id=announcement class=sr-only role=status></p>
+		</div>
+	</section>
+	<section class=scrubber>
+		<h2 data-copy=how></h2>
+		<div id=build-word aria-hidden=true><span id=pale></span><span id=letters-ink></span></div>
+		<input id=letters type=range min=0 data-aria=slider>
+		<p data-copy=drawing></p>
+	</section>
+	<section class=details>
+		<h2 data-copy=marked></h2>
+		<p id=hint-details data-copy=hints></p>
+		<div id=specimens></div>
+	</section>
+	<section class=details>
+		<h2 data-copy=downloads></h2>
+		<ul id=fonts></ul>
+		<p data-copy=install></p>
+		<a id=source-link href="https://github.com/choxos/behele/tree/main/fonts" data-copy=source></a>
+		<pre id=snippet dir=ltr tabindex=0 data-aria=cssLabel></pre>
+		<button id=copy-css data-copy=css></button>
+		<h3 data-copy=limits></h3>
+		<p data-copy=coverage></p>
+		<p data-copy=editing></p>
+		<p class=credits>
+			<a href="https://github.com/choxos/behele/blob/main/OFL.txt" data-copy=fontLicense></a>
+			<a href="https://github.com/choxos/behele/blob/main/LICENSE" data-copy=codeLicense></a>
+			<a href="https://github.com/choxos/behele/blob/main/THIRD_PARTY.md" data-copy=credits></a>
+		</p>
+	</section>
 </main>
-<div id="opening" aria-hidden="true" hidden><span id="opening-name"></span></div>
+<dialog id=review aria-labelledby=review-title>
+	<header>
+		<h2 id=review-title data-copy=fix tabindex=-1></h2>
+		<button id=review-close data-copy=close></button>
+	</header>
+	<p data-copy=reviewHint></p>
+	<p id=review-summary></p>
+	<ol id=review-list></ol>
+	<nav id=review-pages hidden>
+		<button id=review-prev data-copy=previous></button>
+		<span id=review-page></span>
+		<button id=review-next data-copy=next></button>
+	</nav>
+	<footer>
+		<button id=copy-corrected data-copy=corrected disabled></button>
+		<button id=copy-original data-copy=original></button>
+	</footer>
+</dialog>
+<div id=opening aria-hidden=true hidden><span id=opening-name></span></div>
 <script>
 const $ = id => document.getElementById(id);
 const root = document.documentElement, editor = $("editor"), wordmark = $("wordmark");
 const notes = $("notes"), counter = $("count"), english = $("english");
 const faces = {}, metricsStyle = document.createElement("style");
 for (const [lang, family] of Object.entries(families)) {
-  const scale = lang === "ckb" ? .96 : 1;
-  for (const green of [false, true]) {
-    const name = family + (green ? "Notes" : "");
-    const file = `url(${fontFile(lang, green)})`;
-    const descent = green ? (lang === "ckb" ? 121 : 115.82) : 64.94;
-    for (const [face, ascent, depth] of [[name, 102.54, descent], [name + "UI", 95, 40]]) {
-      const metrics = { ascentOverride: ascent + "%", descentOverride: depth + "%", lineGapOverride: "0%" };
-      document.fonts.add(faces[face] = new FontFace(face, file, { display: "swap", ...metrics }));
-      metricsStyle.append(`@font-face{font-family:${face}Fallback;src:local(Tahoma),local(Arial);size-adjust:${100 * scale}%;ascent-override:${ascent / scale}%;descent-override:${depth / scale}%;line-gap-override:0%}`);
-    }
-  }
+	const scale = lang === "ckb" ? .96 : 1;
+	for (const green of [false, true]) {
+		const name = family + (green ? "Notes" : "");
+		const file = `url(${fontFile(lang, green)})`;
+		const descent = green ? (lang === "ckb" ? 121 : 115.82) : 64.94;
+		for (const [face, ascent, depth] of [[name, 102.54, descent], [name + "UI", 95, 40]]) {
+			const metrics = { ascentOverride: ascent + "%", descentOverride: depth + "%", lineGapOverride: "0%" };
+			document.fonts.add(faces[face] = new FontFace(face, file, { display: "swap", ...metrics }));
+			metricsStyle.append(`@font-face{font-family:${face}Fallback;src:local(Tahoma),local(Arial);size-adjust:${100 * scale}%;ascent-override:${ascent / scale}%;descent-override:${depth / scale}%;line-gap-override:0%}`);
+		}
+	}
 }
 document.head.append(metricsStyle);
 const direction = lang => lang === "ckb" ? "rtl" : "ltr";
@@ -323,359 +456,741 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const loads = {};
 function load(file) {
-  return loads[file] ??= new Promise(resolve => {
-    const script = document.createElement("script");
-    script.src = file;
-    script.onload = script.onerror = resolve;
-    document.head.append(script);
-  });
+	return loads[file] ??= new Promise(resolve => {
+		const script = document.createElement("script");
+		script.src = file;
+		script.onload = script.onerror = resolve;
+		document.head.append(script);
+	});
 }
-function get(node = editor) {
-  let text = "", block = false;
-  for (const child of node.childNodes) {
-    const nextBlock = child.matches?.("div,p");
-    if ((block || nextBlock) && child.previousSibling &&
-        child.previousSibling.nodeName !== "BR") text += "\n";
-    if (child.nodeName === "BR") text += child.nextSibling ? "\n" : "";
-    else text += child.nodeType === 3 ? child.data : get(child);
-    block = nextBlock;
-  }
-  return text;
+const reviewPageSize = 24;
+function reviewGroups(text, changes, rules, lang, api) {
+	const words = Array.from(text.matchAll(/[\p{L}\p{M}\u200c\u200d]+(?:['’ʼ][\p{L}\p{M}\u200c\u200d]+)*/gu),
+		({ 0: word, index }) => ({ start: index, end: index + word.length }));
+	const spans = [], probes = new Map();
+	let index = 0;
+	for (const change of changes) {
+		const { start, end, kind } = change;
+		while (words[index]?.end <= start) index++;
+		let first = index, last = index;
+		while (words[last + 1]?.start < end) last++;
+		if (kind === "join" && words[first - 1]?.end === start) first--;
+		if (kind === "join" && words[last + 1]?.start === end) last++;
+		const left = words[first], right = words[last];
+		const from = left?.start < end ? Math.min(start, left.start) : start;
+		const to = right && (right.start < end || kind === "join" && right.start === end) ? Math.max(end, right.end) : end;
+		let context;
+		if (kind === "neighbor") {
+			const current = words[index];
+			for (const candidate of [words[index + 1], words[index - 1]]) {
+				if (!candidate || !current) continue;
+				if (text.slice(Math.min(current.end, candidate.end), Math.max(current.start, candidate.start)) !== " ") continue;
+				const a = Math.min(current.start, candidate.start), b = Math.max(current.end, candidate.end);
+				const pair = text.slice(a, b);
+				if (!probes.has(pair)) probes.set(pair, api.changes(pair, rules, lang));
+				if (probes.get(pair).some(edit => edit.kind === kind && edit.start === start - a &&
+					edit.end === end - a && edit.replacement === change.replacement) &&
+					(!context || candidate.end - candidate.start > context.end - context.start)) context = candidate;
+			}
+		}
+		const previous = spans.at(-1);
+		if (previous && from < previous.end) {
+			previous.end = Math.max(previous.end, to);
+			previous.edits.push(change);
+			previous.context ??= context;
+		} else spans.push({ start: from, end: to, edits: [change], context });
+	}
+
+	const groups = new Map(), graphemes = new Intl.Segmenter(lang);
+	const chunks = value => Array.from(graphemes.segment(value), item => item.segment);
+	for (const { start, end, edits, context } of spans) {
+		const before = text.slice(start, end);
+		const prefix = context?.end <= start ? text.slice(context.start, start) : "";
+		const suffix = context?.start >= end ? text.slice(end, context.end) : "";
+		const key = JSON.stringify([prefix, before, suffix, edits.map(edit =>
+			[edit.start - start, edit.end - start, edit.replacement, edit.kind])]);
+		let group = groups.get(key);
+		if (!group) {
+			group = { id: groups.size, prefix, suffix, original: [], replacement: [], places: [],
+				code: edits.some(edit => edit.kind === "code"), manual: edits.some(edit => edit.replacement === null),
+				edits: edits.filter(edit => edit.replacement !== null).length,
+				joiner: before.match(/(\p{L})\p{M}*\u200c/u)?.[1] };
+			groups.set(key, group);
+			const add = (value, changed = false, fixed = value) => {
+				group.original.push([value, changed]);
+				group.replacement.push([fixed, changed]);
+			};
+			let cursor = start;
+			for (const edit of edits) {
+				add(text.slice(cursor, edit.start));
+				const source = text.slice(edit.start, edit.end);
+				if (edit.replacement === null) add(source, true);
+				else {
+					const a = chunks(source), b = chunks(edit.replacement);
+					let head = 0, tail = 0;
+					const limit = Math.min(a.length, b.length);
+					while (head < limit && a[head] === b[head]) head++;
+					while (head + tail < limit && a.at(-1 - tail) === b.at(-1 - tail)) tail++;
+					add(a.slice(0, head).join(""));
+					add(a.slice(head, a.length - tail).join(""), true, b.slice(head, b.length - tail).join(""));
+					add(a.slice(a.length - tail).join(""));
+				}
+				cursor = edit.end;
+			}
+			add(text.slice(cursor, end));
+		}
+		group.places.push({ start, end, edits: edits.map(edit => edit.start) });
+	}
+	return [...groups.values()];
 }
-const msg = text => { $("status").textContent = font?.status === "error" ? labels.fontError : text; };
-const draft = {};
-let active, labels, fix, font, fontReady, old, marks;
-let revision = 0, flip = false;
+function processor(loadScript) {
+	let cached;
+	return async job => {
+		const { lang, type, id, text, offset = 0 } = job;
+		if (!globalThis.BeheleFix) await loadScript("fix.js");
+		if (!globalThis.BeheleRules?.[lang]) await loadScript(`rules-${lang}.js`);
+		const api = globalThis.BeheleFix, rules = globalThis.BeheleRules?.[lang];
+		if (!api || !rules) throw Error("Rules unavailable");
+		if (type === "ready") return globalThis.BeheleSizes?.[lang];
+		if (cached?.id !== id) {
+			const changes = api.changes(text, rules, lang);
+			const proposed = changes.reduce((n, row) => n + Number(row.replacement !== null), 0);
+			cached = { id, groups: reviewGroups(text, changes, rules, lang, api), total: changes.length, proposed };
+		}
+		const { groups, total, proposed } = cached;
+		if (type === "apply") {
+			const excluded = new Set();
+			for (const [id, skips] of job.excluded) for (const i of skips) {
+				for (const start of groups[id].places[i].edits) excluded.add(start);
+			}
+			return api.fix(text, rules, lang, change => !excluded.has(change.start));
+		}
+		if (type === "locate") return groups[job.group].places[job.place];
+		const rows = groups.slice(offset, offset + reviewPageSize)
+			.map(({ places, ...row }) => ({ ...row, count: places.length }));
+		return { total, proposed, rowCount: groups.length, rows };
+	};
+}
+const foreground = processor(load), requests = new Map();
+let worker, serial = 0;
+if (location.protocol.startsWith("http") && typeof Worker === "function") {
+	try {
+		const body = `
+			const reviewPageSize = ${reviewPageSize}, reviewGroups = (${reviewGroups});
+			const run = (${processor})(file => importScripts(new URL(file, ${JSON.stringify(location.href)})));
+			onmessage = async ({data: [id, job]}) => {
+				try { postMessage([id, await run(job)]); } catch { postMessage([id, null, true]); }
+			};
+		`;
+		const url = URL.createObjectURL(new Blob([body], { type: "text/javascript" }));
+		worker = new Worker(url);
+		URL.revokeObjectURL(url);
+		worker.onmessage = ({ data: [id, value, failed] }) => {
+			requests.get(id)?.[Number(Boolean(failed))](value);
+			requests.delete(id);
+		};
+		worker.onerror = event => {
+			event.preventDefault();
+			worker.terminate();
+			worker = undefined;
+			for (const [, reject] of requests.values()) reject();
+			requests.clear();
+		};
+	} catch {}
+}
+function ask(type, fields = {}) {
+	const job = { type, lang: active, ...fields };
+	if (!worker) return foreground(job);
+	return new Promise((resolve, reject) => {
+		const id = ++serial;
+		requests.set(id, [resolve, reject]);
+		worker.postMessage([id, job]);
+	}).catch(() => foreground(job));
+}
+function get(parts) {
+	let text = "";
+	function read(node) {
+		let block = false;
+		for (const child of node.childNodes) {
+			const nextBlock = child.matches?.("div,p");
+			if ((block || nextBlock) && child.previousSibling && child.previousSibling.nodeName !== "BR") text += "\n";
+			if (child.nodeName === "BR") text += child.nextSibling ? "\n" : "";
+			else if (child.nodeType === 3) {
+				parts?.push({ node: child, start: text.length, end: text.length + child.length });
+				text += child.data;
+			} else read(child);
+			block = nextBlock;
+		}
+	}
+	read(editor);
+	return text;
+}
+const msg = text => { $("status").textContent = [font?.status === "error" ? labels.fontError : "", text || (recovered.has(active) ? labels.recovered : "")].filter(Boolean).join(" "); };
+const draft = {}, fontSizes = {}, recovered = new Set();
+let active, labels, ready, font, fontReady, old, analysis, pendingScan;
+let revision = 0, flip = false, timer, largeDraft = false;
+const reshapeLimit = 20000;
 const themes = ["system", "light", "dark"];
 let theme = storage("theme");
 if (!themes.includes(theme)) theme = "system";
 const count = n => n.toLocaleString(root.lang);
-
 function proof(node, lang = active) {
-  node.lang = lang;
-  node.dir = direction(lang);
+	node.lang = lang;
+	node.dir = direction(lang);
 }
 function watchFont() {
-  const name = families[active] + (notes.checked ? "Notes" : "");
-  const target = font = faces[name];
-  root.toggleAttribute("data-notes", notes.checked);
-  root.style.setProperty("--face", `${name}, ${name}Fallback`);
-  root.style.setProperty("--ui", `${name}UI, ${name}UIFallback`);
-  updateCount();
-  msg("");
-  fontReady = target.load().catch(() => {});
-  fontReady.then(loaded => {
-    if (font === target) {
-      updateCount();
-      if (!loaded) msg("");
-    }
-  });
+	const name = families[active] + (notes.checked ? "Notes" : "");
+	const target = font = faces[name];
+	root.toggleAttribute("data-notes", notes.checked);
+	root.style.setProperty("--face", `${name}, ${name}Fallback`);
+	root.style.setProperty("--ui", `${name}UI, ${name}UIFallback`);
+	updateCount();
+	msg("");
+	fontReady = target.load().catch(() => {});
+	fontReady.then(loaded => {
+		if (font === target) {
+			updateCount();
+			if (!loaded) msg("");
+		}
+	});
 }
 function setTheme() {
-  root.toggleAttribute("data-dark", theme === "dark" || theme === "system" && dark.matches);
-  $("theme").ariaLabel = labels.theme + " · " + labels.themes[themes.indexOf(theme)];
+	root.toggleAttribute("data-dark", theme === "dark" || theme === "system" && dark.matches);
+	$("theme").ariaLabel = labels.theme + " · " + labels.themes[themes.indexOf(theme)];
 }
-function forgetHighlight() { globalThis.CSS?.highlights?.delete("corrected"); }
 function put(text) {
-  forgetHighlight();
-  editor.textContent = text;
-  if (text.endsWith("\n")) editor.append(document.createElement("br"));
-  updateCount();
+	largeDraft = text.length >= reshapeLimit;
+	editor.textContent = text;
+	if (text.endsWith("\n")) editor.append(document.createElement("br"));
+	queueScan();
 }
 function updateCount() {
-  const loading = ["unloaded", "loading"].includes(font.status);
-  counter.toggleAttribute("data-loading", loading);
-  let total;
-  if (fix && font.status === "loaded") {
-    total = 0;
-    fix(get(), () => { total++; });
-  }
-  if (total === undefined) counter.textContent = loading ? labels.loading : "";
-  else if (marks !== total || counter.lang !== root.lang) {
-    counter.lang = root.lang;
-    counter.innerHTML = `<span>${count(total)}</span> ${labels.marks}`;
-  }
-  marks = total;
+	const loading = ["unloaded", "loading"].includes(font.status);
+	counter.toggleAttribute("data-loading", loading);
+	const total = font.status === "loaded" ? analysis?.total : undefined;
+	counter.lang = root.lang;
+	if (total === undefined) counter.textContent = loading ? labels.loading : "";
+	else counter.innerHTML = `<span>${count(total)}</span> ${labels.marks}`;
+	$("announcement").textContent = total === undefined ? ""
+		: `${count(total)} ${labels.marks}. ${labels.summary(analysis.proposed, total - analysis.proposed)}`;
 }
-function save() { storage(active + ".text", draft[active] = get()); }
-function change(text) {
-  put(text);
-  save();
+function queueScan(schedule = true) {
+	revision++;
+	analysis = undefined;
+	updateCount();
+	clearTimeout(timer);
+	if (schedule) timer = setTimeout(scan, 260);
+}
+async function scan() {
+	if (!ready || analysis) return analysis;
+	if (pendingScan) {
+		await pendingScan.catch(() => {});
+		return scan();
+	}
+	const id = revision, text = get();
+	largeDraft = text.length >= reshapeLimit;
+	pendingScan = ask("scan", { id, text });
+	try {
+		const result = await pendingScan;
+		if (id === revision) {
+			analysis = { ...result, id, text };
+			updateCount();
+		}
+	} catch {
+		if (id === revision) msg(labels.unavailable);
+	} finally {
+		pendingScan = undefined;
+	}
+	return analysis;
 }
 function remember(text) {
-  old = text;
-  $("undo").hidden = text === null;
+	old = text;
+	$("undo").hidden = text === null;
 }
-
 dark.addEventListener("change", setTheme);
 function localize() {
-  root.lang = english.ariaPressed === "true" ? "en" : active;
-  root.dir = direction(root.lang);
-  labels = copy[root.lang];
-  document.title = wordmark.textContent;
-  document.querySelectorAll("[data-copy]").forEach(node => {
-    node.textContent = labels[node.dataset.copy];
-    if (node.dataset.icon) node.ariaLabel = node.textContent;
-  });
-  document.querySelectorAll("[data-aria]").forEach(node => { node.ariaLabel = labels[node.dataset.aria]; });
-  for (const lang of Object.keys(families)) $("pick-" + lang).ariaPressed = lang === active;
-  setTheme();
+	root.lang = english.ariaPressed === "true" ? "en" : active;
+	root.dir = direction(root.lang);
+	labels = copy[root.lang];
+	document.title = root.lang === "ckb" ? soraniTitle
+		: labels.title ?? `Kurdish proofreading font | ${wordmark.textContent}`;
+	document.querySelectorAll("[data-copy]").forEach(node => {
+		node.textContent = labels[node.dataset.copy];
+		if (node.dataset.icon) node.ariaLabel = node.textContent;
+	});
+	document.querySelectorAll("[data-aria]").forEach(node => { node.ariaLabel = labels[node.dataset.aria]; });
+	for (const lang of Object.keys(families)) $("pick-" + lang).ariaPressed = lang === active;
+	setTheme();
 }
-
 const stage = $("build-word"), pale = $("pale"), ink = $("letters-ink"), slider = $("letters");
 function edges() {
-  const range = document.createRange(), text = pale.firstChild;
-  return Array.from({ length: text.length + 1 }, (_, i) => {
-    range.setStart(text, i);
-    range.collapse(true);
-    return range.getBoundingClientRect().x;
-  });
+	const range = document.createRange(), text = pale.firstChild;
+	return Array.from({ length: text.length + 1 }, (_, i) => {
+		range.setStart(text, i);
+		range.collapse(true);
+		return range.getBoundingClientRect().x;
+	});
 }
 function showLetters() {
-  if (!pale.firstChild) return;
-  const n = +slider.value, complete = n === pale.textContent.length;
-  const box = pale.getBoundingClientRect(), edge = edges()[n];
-  const rtl = active === "ckb";
-  stage.toggleAttribute("data-complete", complete);
-  ink.style.clipPath = complete ? "" : n === 0 ? "inset(0 50%)"
-    : rtl ? `inset(0 0 0 ${edge - box.left}px)` : `inset(0 ${box.right - edge}px 0 0)`;
-  slider.ariaValueText = count(n) + " " + pale.textContent.slice(0, n);
+	if (!pale.firstChild) return;
+	const n = +slider.value, complete = n === pale.textContent.length;
+	const box = pale.getBoundingClientRect(), edge = edges()[n];
+	const rtl = active === "ckb";
+	stage.toggleAttribute("data-complete", complete);
+	ink.style.clipPath = complete ? "" : n === 0 ? "inset(0 50%)"
+		: rtl ? `inset(-1em -1em -1em ${edge - box.left}px)` : `inset(-1em ${box.right - edge}px -1em -1em)`;
+	slider.ariaValueText = count(n) + " " + pale.textContent.slice(0, n);
 }
 function drag(event) {
-  slider.value = edges().reduce((best, x, i, xs) =>
-    Math.abs(event.clientX - x) < Math.abs(event.clientX - xs[best]) ? i : best, 0);
-  showLetters();
+	slider.value = edges().reduce((best, x, i, xs) =>
+		Math.abs(event.clientX - x) < Math.abs(event.clientX - xs[best]) ? i : best, 0);
+	showLetters();
 }
 stage.onpointerdown = event => {
-  event.preventDefault();
-  slider.focus({ preventScroll: true });
-  stage.setPointerCapture(event.pointerId);
-  drag(event);
+	event.preventDefault();
+	slider.focus({ preventScroll: true });
+	stage.setPointerCapture(event.pointerId);
+	drag(event);
 };
 stage.onpointermove = event => { if (stage.hasPointerCapture(event.pointerId)) drag(event); };
 slider.oninput = showLetters;
 addEventListener("resize", showLetters);
 document.fonts?.addEventListener("loadingdone", showLetters);
-
 const specimens = $("specimens");
 specimens.onclick = event => {
-  const row = event.target.closest("button");
-  if (row) row.ariaPressed = row.ariaPressed !== "true";
+	const row = event.target.closest("button");
+	if (row) row.ariaPressed = row.ariaPressed !== "true";
 };
 function render() {
-  const word = copy.examples[active].name[0];
-  if (pale.textContent !== word) {
-    pale.textContent = ink.textContent = word;
-    proof(stage);
-    proof(slider);
-    slider.max = word.length;
-    slider.value = word.length - 1;
-    showLetters();
-  }
+	const word = copy.examples[active].name[0];
+	if (pale.textContent !== word) {
+		pale.textContent = ink.textContent = word;
+		proof(stage);
+		proof(slider);
+		slider.max = word.length;
+		slider.value = word.length - 1;
+		showLetters();
+	}
 
-  const script = `lang="${active}" dir="${direction(active)}"`;
-  specimens.innerHTML = copy.examples[active].rows.map(([kind, wrong, right]) => `
-    <button class="specimen" data-kind="${kind}" aria-pressed="false">
-      <span class="proof wrong" ${script}>${wrong}</span>
-      <span class="proof correct" ${script}>${right}</span>
-      <span class="swap" aria-hidden="true">⇄</span><span>${labels[kind]}</span>
-    </button>`).join("");
-  renderDownloads();
+	const script = `lang="${active}" dir="${direction(active)}"`;
+	$("hint-details").hidden = !notes.checked;
+	specimens.innerHTML = copy.examples[active].rows.map(([kind, wrong, right]) => `
+		<button class="specimen" data-kind="${kind}" aria-pressed="false">
+			<span class="proof wrong" aria-hidden="true" ${script}>${wrong}</span>
+			<span class="proof correct" aria-hidden="true" ${script}>${right}</span>
+			<span class="swap" aria-hidden="true">⇄</span><span>${kind === "join" && notes.checked ? labels.bow : labels[kind]}</span>
+		</button>`).join("");
+	copy.examples[active].rows.forEach(([, wrong, right], i) => {
+		const row = specimens.children[i];
+		row.ariaLabel = `${wrong} → ${right}`;
+		row.lastElementChild.id = "specimen-" + i;
+		row.setAttribute("aria-describedby", row.lastElementChild.id);
+	});
+	renderDownloads();
 }
 function renderDownloads() {
-  const family = families[active], sizes = globalThis.BeheleSizes?.[active];
-  $("fonts").innerHTML = [false, true].map((green, i) => {
-    const size = sizes ? count(Math.ceil(sizes[i] / 1024)) + " KiB · " : "";
-    return `<li><a href="${fontFile(active, green)}" download>
-      ${green ? labels.annotated : labels.plain}<span dir="ltr">${size}WOFF2</span></a></li>`;
-  }).join("");
-  $("snippet").textContent = `@font-face {
-  font-family: "Bêhele ${family}";
-  src: url("${fontFile(active, false)}") format("woff2");
-  font-display: swap;
+	const family = families[active], sizes = fontSizes[active];
+	$("fonts").innerHTML = [false, true].map((green, i) => {
+		const size = sizes ? count(Math.ceil(sizes[i] / 1024)) + " KiB · " : "";
+		return `<li><a href="${fontFile(active, green)}" download>
+			${green ? labels.annotated : labels.plain}<span dir="ltr">${size}WOFF2</span></a></li>`;
+	}).join("");
+	$("snippet").textContent = `@font-face {
+	font-family: "Bêhele ${family}";
+	src: url("${fontFile(active, false)}") format("woff2");
+	font-display: swap;
 }
 [lang="${active}"] { font-family: "Bêhele ${family}", sans-serif; }`;
 }
-
 function setLanguage(lang) {
-  active = root.dataset.script = lang;
-  fix = undefined;
-  proof(editor);
-  proof(wordmark);
-  wordmark.textContent = copy.examples[lang].name[1];
-  localize();
-  watchFont();
-  render();
-  put(draft[lang] ?? storage(lang + ".text") ?? copy.examples[lang].text);
-  remember(null);
-  $("fix").disabled = true;
+	active = root.dataset.script = lang;
+	ready = false;
+	proof(editor);
+	proof(wordmark);
+	wordmark.textContent = copy.examples[lang].name[1];
+	localize();
+	watchFont();
+	render();
+	const key = lang + ".text", saved = draft[lang] === undefined ? storage(key) : null;
+	put(draft[lang] ?? saved ?? copy.examples[lang].text);
+	if (saved != null) {
+		recovered.add(lang);
+		try { localStorage.removeItem("behele." + key); } catch {}
+	}
+	msg("");
+	remember(null);
+	$("fix").disabled = true;
 }
 async function choose(lang) {
-  if (active) save();
-  setLanguage(lang);
-  await Promise.all([load("fix.js"), load(`rules-${lang}.js`)]);
-  if (lang !== active) return;
-  const data = globalThis.BeheleRules?.[lang];
-  fix = data && globalThis.makeBehele?.(data, lang);
-  renderDownloads();
-  updateCount();
-  $("fix").disabled = !fix;
-  msg(fix ? "" : labels.unavailable);
+	if (review.open) review.close();
+	if (active) draft[active] = get();
+	setLanguage(lang);
+	try {
+		fontSizes[lang] = await ask("ready");
+		if (lang !== active) return;
+		ready = true;
+		renderDownloads();
+		$("fix").disabled = false;
+		scan();
+	} catch {
+		if (lang === active) msg(labels.unavailable);
+	}
 }
-
 async function open(lang) {
-  try {
-    if (sessionStorage.getItem("behele.opened")) return;
-    sessionStorage.setItem("behele.opened", "1");
-  } catch { return; }
-  if (reduced.matches) return;
-  const opening = $("opening"), name = $("opening-name"), stop = new AbortController();
-  const [wrong, right] = copy.examples[lang].name;
-  const wait = t => new Promise(resolve => setTimeout(resolve, t));
-  let transition;
-  function close() {
-    stop.abort();
-    transition?.skipTransition();
-    opening.hidden = true;
-    root.classList.remove("reveal");
-  }
-  const options = { capture: true, passive: true, signal: stop.signal };
-  for (const event of ["keydown", "pointerdown", "click", "wheel", "scroll"]) addEventListener(event, close, options);
-  reduced.addEventListener("change", close, options);
-  const ready = await Promise.race([fontReady, wait(1200)]);
-  if (!ready || stop.signal.aborted || active !== lang || notes.checked !== firstNotes) return close();
-  proof(name, lang);
-  opening.hidden = false;
-  for (const [value, delay] of [...Array.from(wrong, (_, i) => [wrong.slice(0, i + 1), 105]), [right, 580], [right, 750]]) {
-    await wait(delay);
-    if (stop.signal.aborted) return;
-    name.textContent = value;
-  }
-  if (document.startViewTransition) {
-    transition = document.startViewTransition(() => {
-      if (stop.signal.aborted) return;
-      opening.hidden = true;
-      root.classList.add("reveal");
-    });
-    await transition.finished.catch(() => {});
-  } else {
-    await opening.animate([{ opacity: 1 }, { opacity: 0 }], 420).finished;
-  }
-  close();
-}
-function flash(events) {
-  if (!CSS.highlights || reduced.matches || !editor.firstChild) return;
-  let delta = 0;
-  const highlight = new Highlight(), seen = new Set(), node = editor.firstChild;
-  for (const { start, end, replacement } of events) {
-    if (replacement === null || seen.has(start)) continue;
-    seen.add(start);
-    const offset = start + delta;
-    delta += replacement.length - (end - start);
-    const range = document.createRange();
-    range.setStart(node, replacement ? offset : Math.max(0, offset - 1));
-    range.setEnd(node, Math.min(node.length, offset + Math.max(1, replacement.length)));
-    highlight.add(range);
-  }
-  CSS.highlights.set("corrected", highlight);
-  setTimeout(() => {
-    if (CSS.highlights.get("corrected") === highlight) forgetHighlight();
-  }, 700);
+	try {
+		if (sessionStorage.getItem("behele.opened")) return;
+		sessionStorage.setItem("behele.opened", "1");
+	} catch { return; }
+	if (reduced.matches) return;
+	const opening = $("opening"), name = $("opening-name"), stop = new AbortController();
+	const [wrong, right] = copy.examples[lang].name;
+	const wait = t => new Promise(resolve => setTimeout(resolve, t));
+	let transition;
+	function close() {
+		stop.abort();
+		transition?.skipTransition();
+		opening.hidden = true;
+		root.classList.remove("reveal");
+	}
+	const options = { capture: true, passive: true, signal: stop.signal };
+	for (const event of ["keydown", "pointerdown", "click", "wheel", "scroll"]) addEventListener(event, close, options);
+	reduced.addEventListener("change", close, options);
+	const ready = await Promise.race([fontReady, wait(1200)]);
+	if (!ready || stop.signal.aborted || active !== lang || notes.checked !== firstNotes) return close();
+	proof(name, lang);
+	opening.hidden = false;
+	for (const [value, delay] of [...Array.from(wrong, (_, i) => [wrong.slice(0, i + 1), 105]), [right, 580], [right, 750]]) {
+		await wait(delay);
+		if (stop.signal.aborted) return;
+		name.textContent = value;
+	}
+	if (document.startViewTransition) {
+		transition = document.startViewTransition(() => {
+			if (stop.signal.aborted) return;
+			opening.hidden = true;
+			root.classList.add("reveal");
+		});
+		await transition.finished.catch(() => {});
+	} else {
+		await opening.animate([{ opacity: 1 }, { opacity: 0 }], 420).finished;
+	}
+	close();
 }
 async function clipboard(text, node, messages, current) {
-  try {
-    await navigator.clipboard.writeText(text);
-    messages.push(labels.copied);
-  } catch {
-    if (current !== revision) return;
-    node.focus();
-    getSelection().selectAllChildren(node);
-    messages.push(labels.selected);
-  }
-  if (current === revision) msg(messages.join(" "));
+	try {
+		await navigator.clipboard.writeText(text);
+		messages.push(labels.copied);
+	} catch {
+		if (current !== revision) return;
+		node.focus();
+		getSelection().selectAllChildren(node);
+		messages.push(labels.selected);
+	}
+	if (current === revision) msg(messages.join(" "));
 }
-$("fix").onclick = () => {
-  const text = get();
-  if (!text.trim()) { msg(labels.empty); return; }
-  const current = ++revision, events = [];
-  const result = fix(text, event => events.push(event));
-  if (result.text !== text) {
-    remember(text);
-    change(result.text);
-    flash(events);
-  }
-  const messages = [result.fixed ? labels.fixed(result.fixed) : labels.none];
-  if (result.left) messages.push(labels.left(result.left));
-  clipboard(result.text, editor, messages, current);
+const review = $("review"), list = $("review-list"), correctedCopy = $("copy-corrected");
+let session, previousReview;
+function locate(change) {
+	const parts = [];
+	get(parts);
+	const first = parts.find(part => part.end > change.start);
+	const last = parts.findLast(part => part.start < change.end);
+	if (!first || !last) return;
+	const range = document.createRange();
+	range.setStart(first.node, Math.max(0, change.start - first.start));
+	range.setEnd(last.node, Math.min(last.node.length, change.end - last.start));
+	if (CSS.highlights) CSS.highlights.set("reviewed", new Highlight(range));
+	else {
+		const selection = getSelection();
+		selection.removeAllRanges();
+		selection.addRange(range);
+	}
+	if (innerWidth < 1050) editor.style.paddingBottom = review.offsetHeight + "px";
+	editor.scrollTop += range.getBoundingClientRect().top - editor.getBoundingClientRect().top - 16;
+}
+function showReview(view, data, offset = 0) {
+	const { rows, proposed, total, rowCount } = data;
+	view.offset = offset;
+	const summary = () => $("review-summary").textContent = total
+		? labels.summary(proposed, total - proposed, labels.chosen(view.selected ??= proposed, proposed))
+		: labels.noMarks;
+	summary();
+	list.replaceChildren(...rows.map(row => {
+		const li = document.createElement("li"), jump = document.createElement("button");
+		function form(parts, fallback) {
+			const node = document.createElement("bdi");
+			node.className = "review-form";
+			proof(node);
+			const append = (value, tag, className) => {
+				if (!value) return;
+				const piece = document.createElement(tag);
+				if (className) piece.className = className;
+				piece.textContent = value;
+				node.append(piece);
+			};
+			append(row.prefix, "span", "review-context");
+			for (const [value, changed] of parts) append(value, changed ? "u" : "span");
+			append(row.suffix, "span", "review-context");
+			if (!node.textContent.trim()) {
+				node.lang = root.lang;
+				node.dir = root.dir;
+				node.textContent = node.textContent ? labels.space : fallback;
+			}
+			return node;
+		}
+		const original = form(row.original, labels.add), result = form(row.edits ? row.replacement : [],
+			row.edits ? labels.remove : labels.manual);
+		jump.append(original, root.dir === "rtl" ? " ← " : " → ", result);
+		const detail = document.createElement("small");
+		detail.className = "review-detail";
+		jump.append(detail);
+		const notes = [row.joiner ? (labels.after ?? copy.en.after)(row.joiner) : row.code && labels.codeChange, row.manual && row.edits && labels.manual,
+			row.count > 1 && labels.times(row.count)].filter(Boolean);
+		const phrase = row.edits ? `${original.textContent} ${labels.becomes} ${result.textContent}`
+			: `${original.textContent}. ${labels.manual}`;
+		const name = [phrase, ...notes].join(". ");
+		function labelJump() {
+			const current = view.places.get(row.id);
+			const next = ((current ?? -1) + 1) % row.count;
+			jump.ariaLabel = [labels.locate, row.count > 1 && labels.occurrence(next + 1, row.count), name]
+				.filter(Boolean).join(". ");
+			detail.textContent = [...notes, row.count > 1 && current !== undefined &&
+				labels.occurrence(current + 1, row.count)].filter(Boolean).join(" · ");
+			update?.();
+			return next;
+		}
+		let update;
+		labelJump();
+		jump.onclick = async () => {
+			const place = labelJump();
+			view.places.set(row.id, place);
+			labelJump();
+			const request = view.jump = {};
+			try {
+				const position = await ask("locate", { id: view.id, text: view.text, group: row.id, place });
+				if (review.open && session === view && view.jump === request && position) {
+					list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+					jump.setAttribute("aria-current", "location");
+					locate(position);
+				}
+			} catch {
+				if (review.open && session === view) $("review-summary").textContent = labels.unavailable;
+			}
+		};
+		li.append(jump);
+		if (row.edits) {
+			const label = document.createElement("label"), check = document.createElement("input");
+			check.type = "checkbox";
+			const skips = view.excluded.get(row.id) ?? new Set();
+			const details = document.createElement("details"), heading = document.createElement("summary");
+			const item = document.createElement("input"), choice = document.createElement("label");
+			const caption = document.createTextNode("");
+			const index = () => view.places.get(row.id) ?? 0;
+			item.type = "checkbox";
+			update = () => {
+				check.checked = !skips.size;
+				check.indeterminate = !!skips.size && skips.size < row.count;
+				heading.textContent = labels.chosen(row.count - skips.size, row.count);
+				caption.data = labels.occurrence(index() + 1, row.count);
+				item.ariaLabel = `${labels.accept}. ${caption.data}. ${name}`;
+				item.checked = !skips.has(index());
+			};
+			function changed(before) {
+				view.excluded.set(row.id, skips);
+				view.selected += (before - skips.size) * row.edits;
+				update();
+				summary();
+			}
+			check.ariaLabel = `${labels.accept}. ${name}`;
+			check.onchange = () => {
+				const before = skips.size;
+				skips.clear();
+				if (!check.checked) for (let i = 0; i < row.count; i++) skips.add(i);
+				changed(before);
+			};
+			item.onchange = () => {
+				const before = skips.size;
+				if (item.checked) skips.delete(index());
+				else skips.add(index());
+				changed(before);
+			};
+			update();
+			label.append(check);
+			li.append(label);
+			if (row.count > 1) {
+				choice.append(item, caption);
+				details.append(heading, choice);
+				li.append(details);
+			}
+		}
+		return li;
+	}));
+	list.scrollTop = 0;
+	$("review-pages").hidden = rowCount <= reviewPageSize;
+	$("review-prev").disabled = offset === 0;
+	$("review-next").disabled = offset + rows.length >= rowCount;
+	$("review-page").textContent = `${count(offset / reviewPageSize + 1)} / ${count(Math.ceil(rowCount / reviewPageSize))}`;
+	view.rows = rowCount;
+	copyReady();
+}
+function copyReady() {
+	correctedCopy.disabled = session?.rows == null || session.busy ||
+		(session.rows > 0 && Math.min(list.clientHeight, review.clientHeight) < 44);
+}
+async function reviewPage(step) {
+	const view = session, offset = view.offset + step;
+	try {
+		const result = await ask("page", { id: view.id, text: view.text, offset });
+		if (review.open && session === view) showReview(view, result, offset);
+	} catch {
+		if (review.open && session === view) $("review-summary").textContent = labels.unavailable;
+	}
+}
+$("review-prev").onclick = () => reviewPage(-reviewPageSize);
+$("review-next").onclick = () => reviewPage(reviewPageSize);
+$("review-close").onclick = () => review.close();
+review.onclose = () => {
+	if (review.open) return;
+	session = undefined;
+	list.replaceChildren();
+	CSS.highlights?.delete("reviewed");
+	editor.style.removeProperty("padding-bottom");
 };
-$("copy-css").onclick = () => clipboard($("snippet").textContent, $("snippet"), [], ++revision);
+$("fix").onclick = async () => {
+	const text = analysis?.text ?? get();
+	if (!text.trim()) { msg(labels.empty); return; }
+	const prior = previousReview?.id === revision ? previousReview
+		: {text,id:revision,excluded:new Map(),places:new Map()};
+	const view = session = previousReview = {...prior,rows:null,busy:false};
+	correctedCopy.disabled = true;
+	$("copy-original").disabled = false;
+	$("review-pages").hidden = true;
+	$("review-summary").textContent = labels.loading;
+	list.replaceChildren();
+	$("fix").focus({ preventScroll: true });
+	review.showModal();
+	$("review-title").focus({ preventScroll: true });
+	const result = analysis ?? await scan();
+	if (!review.open || session !== view || view.id !== revision) return;
+	if (!result) { $("review-summary").textContent = labels.unavailable; return; }
+	showReview(view, result);
+};
+$("copy-original").onclick = () => {
+	const text = session.text;
+	review.close();
+	clipboard(text, editor, [], revision);
+};
+correctedCopy.onclick = async () => {
+	const view = session;
+	copyReady();
+	if (correctedCopy.disabled) return;
+	view.busy = correctedCopy.disabled = $("copy-original").disabled = true;
+	const result = ask("apply", { id: view.id, text: view.text, excluded: [...view.excluded].map(([id, skips]) => [id, [...skips]]) }).then(text => {
+		if (!review.open || session !== view || view.id !== revision) throw Error("Review closed");
+		return text;
+	});
+	let write;
+	try {
+		const item = new ClipboardItem({ "text/plain": result.then(text => new Blob([text], { type: "text/plain" })) });
+		write = navigator.clipboard.write([item]).then(() => true, () => false);
+	} catch {}
+	try {
+		const text = await result;
+		review.close();
+		if (text !== view.text) {
+			remember(view.text);
+			put(text);
+		}
+		const current = revision;
+		if (write && await write) {
+			if (current === revision) msg(labels.copied);
+		} else if (current === revision) clipboard(text, editor, [], current);
+	} catch {
+		if (!review.open || session !== view) return;
+		$("review-summary").textContent = labels.unavailable;
+		view.busy = $("copy-original").disabled = false;
+		copyReady();
+	}
+};
+$("copy-css").onclick = () => clipboard($("snippet").textContent, $("snippet"), [], revision);
 function replace(text) {
-  revision++;
-  const previous = get();
-  if (previous !== text) {
-    remember(previous);
-    change(text);
-  }
-  msg("");
-  editor.focus();
+	recovered.delete(active);
+	const previous = get();
+	if (previous !== text) {
+		remember(previous);
+		put(text);
+	}
+	msg("");
+	editor.focus();
 }
 $("sample").onclick = () => replace(copy.examples[active].text);
 $("clear").onclick = () => replace("");
 $("undo").onclick = () => {
-  revision++;
-  change(old);
-  remember(null);
-  msg(labels.restored);
-  editor.focus();
+	put(old);
+	remember(null);
+	msg(labels.restored);
+	editor.focus();
 };
 editor.onpaste = event => {
-  const data = event.clipboardData;
-  if (data?.types.includes("text/plain") && document.execCommand("insertText", false, data.getData("text/plain"))) {
-    event.preventDefault();
-  }
+	const data = event.clipboardData;
+	if (!data?.types.includes("text/plain")) return;
+	const text = data.getData("text/plain");
+	if (text.length >= reshapeLimit) {
+		largeDraft = true;
+		const selection = getSelection();
+		if (!get() || selection.toString() === editor.innerText) {
+			event.preventDefault();
+			replace(text.replace(/\r\n?/g, "\n"));
+			selection.collapse(editor, editor.childNodes.length);
+			return;
+		}
+	}
+	if (document.execCommand("insertText", false, text)) event.preventDefault();
 };
-editor.addEventListener("input", () => {
-  // Reshape adjacent text.
-  flip = !flip;
-  editor.style.fontFeatureSettings = flip ? '"calt" 1' : '"calt" 1, "kern" 1';
-  revision++;
-  forgetHighlight();
-  remember(null);
-  save();
-  updateCount();
-  msg("");
+editor.addEventListener("input", event => {
+	if (!event.isComposing && !largeDraft && (editor.firstChild?.length ?? 0) < reshapeLimit) {
+		flip = !flip;
+		editor.style.fontFeatureSettings = flip ? '"calt" 1' : '"calt" 1, "kern" 1';
+	}
+	remember(null);
+	if (review.open) review.close();
+	queueScan(!event.isComposing);
+	msg("");
 });
-
+editor.addEventListener("compositionend", () => queueScan());
 notes.checked = firstNotes;
 english.ariaPressed = storage("english") === "true";
-notes.onchange = () => { watchFont(); storage("notes", notes.checked); showLetters(); };
+notes.onchange = () => { watchFont(); storage("notes", notes.checked); showLetters(); render(); };
 english.onclick = () => {
-  const enabled = english.ariaPressed !== "true";
-  english.ariaPressed = enabled;
-  storage("english", enabled);
-  revision++;
-  localize();
-  render();
-  updateCount();
-  msg("");
+	const enabled = english.ariaPressed !== "true";
+	english.ariaPressed = enabled;
+	storage("english", enabled);
+	localize();
+	render();
+	updateCount();
+	msg("");
 };
 $("theme").onclick = () => {
-  theme = themes[(themes.indexOf(theme) + 1) % themes.length];
-  storage("theme", theme);
-  setTheme();
+	theme = themes[(themes.indexOf(theme) + 1) % themes.length];
+	storage("theme", theme);
+	setTheme();
 };
 for (const lang of Object.keys(families)) {
-  $("pick-" + lang).onclick = () => { location.hash = lang; storage("lang", lang); };
+	$("pick-" + lang).onclick = () => { location.hash = lang; storage("lang", lang); };
 }
-addEventListener("hashchange", () => { if (families[hash()] && hash() !== active) choose(hash()); });
+addEventListener("hashchange", () => {
+	const lang = hash();
+	if (Object.hasOwn(families, lang) && lang !== active) choose(lang);
+});
 function viewport() {
-  const view = visualViewport;
-  const bottom = view ? innerHeight - view.height - view.offsetTop : 0;
-  root.style.setProperty("--keyboard", (bottom > 80 && document.activeElement === editor ? bottom : 0) + "px");
+	const view = visualViewport;
+	const bottom = view ? innerHeight - view.height - view.offsetTop : 0;
+	root.style.setProperty("--keyboard", (bottom > 80 ? bottom : 0) + "px");
+	if (review.open) copyReady();
 }
+addEventListener("resize", viewport);
 for (const type of ["resize", "scroll"]) visualViewport?.addEventListener(type, viewport);
 editor.onfocus = editor.onblur = viewport;
-
 choose(first);
 open(first);
 </script>

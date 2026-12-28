@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
-"""Build rules/ckb.json from data/counts-ckb.json and data/inputs.
+"""Revise the Sorani rules from release c05ad1b using training counts.
 
-The lexical inputs are KurdishHunspell ckb-Arab, the Hazm list from
-Ghalatyab, and AyaSpell ar.dic. See rules/fetch.sh and THIRD_PARTY.md for
-revisions. The Windows Central Kurdish keyboard layout supplies key positions.
+Inputs are data/counts-ckb.json, data/inputs/ckb-Arab.aff, its dictionary,
+rules/reviewed_ckb.json, data/inputs/ckb-titles.gz, and rules/ckb.json from
+release c05ad1b. Wikipedia titles help protect names. The Wiktionary list
+is evidence for editorial review.
 Hunspell uses the installed library or an explicit --hunspell path.
 data/ckb-hunspell-cache.json is a disposable lookup cache.
+The Persian and Arabic dictionaries in data/inputs screen regional variants.
 """
 
 import argparse
-from collections import Counter, defaultdict
+import bz2
+from collections import defaultdict
 import ctypes
-from functools import cache
+import gzip
 import hashlib
+from html import unescape
 from itertools import combinations
 import json
 from pathlib import Path
 import re
+import subprocess
 import unicodedata
 
 from hunspell_library import load_hunspell
@@ -25,24 +30,16 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 INPUTS = DATA / "inputs"
 DICTIONARY = INPUTS / "ckb-Arab"
-HAZM = INPUTS / "hazm-words.dat"
-ARABIC = INPUTS / "ar.dic"
 CACHE = DATA / "ckb-hunspell-cache.json"
+TITLES = INPUTS / "ckb-titles.gz"
+WIKTIONARY = INPUTS / "kuwiktionary-20261201.xml.bz2"
+REVIEWED = ROOT / "rules/reviewed_ckb.json"
 
 CODES = dict(zip("يىك", "ییک"))
 SEQ = "ه\u200c"
 CANON = str.maketrans(CODES | {"ھ": "ه", "ـ": None, **dict.fromkeys("ًٌٍَُِّْٰ")})
 ALPHABET = "ئابپتجچحخدرڕزژسشعغفڤقکگلڵمنهەوۆیێ"
 WORD = re.compile(f"[{ALPHABET}]+")
-LETTER_ERRORS = dict(zip("ڕڵۆێ", "رلوی"))
-LETTER_ADDITIONS = {plain: marked for marked, plain in LETTER_ERRORS.items()}
-RANKED_SLIPS = (
-    "missing ۆ", "added ۆ", "missing ێ", "added ێ", "omitted ە",
-    "single و", "double و", "missing ڕ", "added ڕ", "missing ڵ", "added ڵ",
-    "ا for ە", "single ی", "double ی",
-)
-SLIP_ORDER = {kind: i for i, kind in enumerate(RANKED_SLIPS)}
-TRUSTED_SLIPS = {"missing ۆ", "missing ێ", "missing ڵ", "missing ڕ", "single و", "omitted ە"}
 REVIEWED_REAL_FORMS = {
     "ببی": "subjunctive of being",
     "بڵی": "subjunctive of saying in the second person",
@@ -82,30 +79,14 @@ REVIEWED_REAL_FORMS = {
     "ئەردوغان": "transliteration of the surname Erdoğan",
     "ئینترنێت": "established Internet loan spelling",
 }
-REVIEWED_NEIGHBORS = (
-    ("before", "دیت", "دێت", ("پێک", "بەکار", "بەدی", "بەدەست")),
-    ("before", "دین", "دێن", ("پێک", "بەکار")),
-    ("before", "نیو", "نێو", ("خستە", "دەخاتە", "بخاتە", "هاتە", "کەوتە", "دەکەوێتە",
-                            "چووە", "بچێتە", "دەچێتە", "بچنە", "دەچنە", "چوونە")),
-    ("before", "بکڕێت", "بکرێت", ("دروست", "دابین")),
-    ("after", "نیو", "نێو", ("لیستی",)),
-)
-FOREIGN_ERRORS = {
-    "س": "صث", "ز": "ضظذ", "ت": "ط", "ە": "ة", "ۆ": "ؤ", "و": "ؤ",
-}
-KEY_ROWS = ("قوەرتیئحۆپ", "اسدفگهژکل", "زخجڤبنم")
-BESIDE = defaultdict(set)
-for row in KEY_ROWS:
-    for a, b in zip(row, row[1:]):
-        BESIDE[a].add(b)
-        BESIDE[b].add(a)
-
-PREFIXES = ("دە", "نا", "نە", "ب", "ئە")
-ENDINGS = ("تر", "ترین", "ەکان", "ەکە", "یش")
-FREE_BOUNDARIES = ("و", "لە", "بە", "بۆ", "تا", "لەگەڵ")
-MIN_DOMAINS = 5
 EMPTY = (0, 0, 0)
-DEMO_BAD, DEMO_GOOD = "بێهەلە", "بێهەڵە"
+NOMINAL_ENDINGS = ("", "ێک", "یەک", "ەکە", "کە", "ەکان", "کان", "ان", "یان", "انی", "یانی", "انە", "یانە", "ی", "یی")
+CLITICS = ("", "م", "ت", "ی", "مان", "تان", "یان", "ن", "ە", "دا", "ەوە", "یش")
+HEH_PREFIXES = ("بە", "لە", "بێ", "هاو", "نا", "نە", "دە", "پێ", "سەر")
+EXTRA_HEH_PREFIXES = ("و", "هە")
+INFLECTIONS = set(NOMINAL_ENDINGS + CLITICS) - {""}
+FLAT_MARKS = {"ڕ": "ر", "ڵ": "ل", "ێ": "ی", "ۆ": "و", "وو": "و"}
+FLAT_PATTERN = re.compile("وو|[ڕڵێۆ]")
 
 
 def canonical(word):
@@ -134,6 +115,26 @@ def dictionary_words(path, hunspell=False):
             if spelling.isalpha():
                 words.add(canonical(spelling))
     return words
+
+
+def reference_words():
+    with gzip.open(TITLES, "rt", encoding="utf-8") as stream:
+        titles = {word for line in stream for word in WORD.findall(canonical(line)) if len(word) >= 3}
+    with bz2.open(WIKTIONARY, "rt", encoding="utf-8") as stream:
+        entries = {word for line in stream if line.lstrip().startswith("<title>")
+                   and WORD.fullmatch(word := canonical(unescape(line.strip()[7:-8])))}
+    return titles | entries
+
+
+def nominal_forms(stem):
+    bases = {stem + ending for ending in NOMINAL_ENDINGS}
+    if stem.endswith("ی"):
+        bases.update(stem + "ی" + ending for ending in ("ە", "ەکە", "ەکان", "ەکی"))
+    yield from (base + clitic for base in bases for clitic in CLITICS)
+    yield from (base + "ش" for base in bases if base.endswith(("ا", "و", "ۆ", "ە", "ی", "ێ")))
+    yield from (base + poss + tail
+                for base in bases if base.endswith(("کە", "کان"))
+                for poss in ("م", "ت", "ی", "مان", "تان", "یان") for tail in ("دا", "ەوە", "یش"))
 
 
 class HunspellBatch:
@@ -186,649 +187,763 @@ class HunspellBatch:
             write_json(self.cache, {"dictionary": self.signature, "words": dict(sorted(self.results.items()))})
 
 
-def initial_alternate(word):
-    if word.startswith(("ر", "ڕ")):
-        return ("ڕ" if word[0] == "ر" else "ر") + word[1:]
-    return word
+def released_rules():
+    source = subprocess.check_output(
+        ["git", "show", "c05ad1b:rules/ckb.json"], cwd=ROOT,
+    )
+    return json.loads(source)
 
 
-def regular_variants(word):
-    for i, char in enumerate(word):
-        start, end = word[:i], word[i + 1:]
-        if char in LETTER_ERRORS and (i or char != "ڕ"):
-            yield start + LETTER_ERRORS[char] + end, f"missing {char}"
-        if char in LETTER_ADDITIONS and (i or char != "ر"):
-            marked = LETTER_ADDITIONS[char]
-            yield start + marked + end, f"added {marked}"
-        for other in FOREIGN_ERRORS.get(char, ""):
-            yield start + other + end, f"loan {other}"
-        if char in "وی":
-            if end.startswith(char):
-                yield start + end, f"single {char}"
-            elif not start.endswith(char):
-                yield start + char + char + end, f"double {char}"
-        if char == "ە" and i and end:
-            yield start + end, "omitted ە"
-            yield start + "ا" + end, "ا for ە"
-    if word.startswith(("ئا", "ئە", "ئێ", "ئۆ", "ئو", "ئی")):
-        yield word[1:], "initial ئ"
-    if word.startswith("ئا"):
-        for replacement in "آأإ":
-            yield replacement + word[2:], f"initial {replacement}"
-
-
-def trusted_variants(word):
-    edits = []
-    marks = {}
-    for i, char in enumerate(word):
-        if char in LETTER_ERRORS and (i or char != "ڕ"):
-            marks[i] = LETTER_ERRORS[char]
-            edits.append((i, marks[i], f"missing {char}"))
-        elif char == "و" and word[i + 1:i + 2] == "و":
-            edits.append((i, "", "single و"))
-        elif char == "ە" and 0 < i < len(word) - 1:
-            edits.append((i, "", "omitted ە"))
-    for i, replacement, kind in edits:
-        yield word[:i] + replacement + word[i + 1:], kind
-    for (i, first, _), (j, second, _) in combinations(edits, 2):
-        if j == i + 1 and first == second == "" and word[i:j + 1] == "وو":
+def heh_positions(word, contexts):
+    for i, char in enumerate(word[:-1]):
+        if char != "ه":
             continue
-        yield word[:i] + first + word[i + 1:j] + second + word[j + 1:], "two trusted slips"
-    if len(marks) > 2:
-        yield "".join(marks.get(i, char) for i, char in enumerate(word)), "all marks omitted"
+        for left, right in contexts:
+            before = ("^" + word[:i])[-len(left):]
+            after = word[i + 1:i + 1 + len(right)]
+            if (len(before) == len(left) and len(after) == len(right)
+                    and all(char in allowed for char, allowed in zip(before, left))
+                    and all(char in allowed for char, allowed in zip(after, right))):
+                yield i
+                break
 
 
-def trusted_candidates(uni, roots, observed):
-    """Return candidates meeting the edited and web ratios before lexical review."""
+def stem_protections(release, uni, roots, reviewed):
+    final = release["code_finals"]["ه"].copy()
+    middle = release["code_mids"]["ه"].copy()
+    old_middle = set(middle["not_words"])
+    old_final = set(final["not_words"])
+    contexts = middle["contexts"]
+    vetted = {canonical(stem) for stem in reviewed}
+    stems = vetted | {word for word in (old_middle | old_final) & roots
+                      if len(word) >= 4 and uni.get(word, EMPTY)[0] >= 20}
+    bases = stems | {prefix + stem for prefix in HEH_PREFIXES for stem in vetted}
+    bases.update(word for word in roots
+                 if "ه" in word and uni.get(word, EMPTY)[0] >= 6 and any(stem in word for stem in vetted))
+    families = {form for stem in bases for form in nominal_forms(stem)}
+    middle_words = old_middle | {word for word in families if any(True for _ in heh_positions(word, contexts))}
+    final_words = old_final | {word for word in families if word.endswith("ه")}
+    middle["not_words"] = sorted(middle_words)
+    final["not_words"] = sorted(final_words)
+    prefixes = (*HEH_PREFIXES, *EXTRA_HEH_PREFIXES)
+    joined = {(prefix, stem) for prefix in prefixes for stem in vetted}
+    starters = bases | {prefix + stem for prefix, stem in joined}
+    starters.update(prefix + "\u200c" + stem for prefix, stem in joined)
+    # Short stems can also be the beginning of unrelated words.
+    short = {stem for stem in vetted if len(stem) <= 5}
+    limited = short | {prefix + separator + stem for prefix, stem in joined if stem in short
+                       for separator in ("", "\u200c")}
+    middle["stems"] = [
+        [stem, [i for i, char in enumerate(stem) if char == "ه"], stem in limited]
+        for stem in sorted(starters)
+    ]
+    middle["endings"] = sorted({*nominal_forms(""), *(tail[1:] for tail in nominal_forms("ی"))})
+    return final, middle, stems, families
+
+
+def compact_heh_exceptions(final, middle):
+    """Keep lexical exceptions whose real positions are not covered by a stem."""
+    endings = set(middle["endings"])
+    stems = {stem: (positions, limited) for stem, positions, limited in middle["stems"]}
+    lengths = sorted({len(stem) for stem in stems}, reverse=True)
+
+    def protected(word):
+        for length in lengths:
+            if (spec := stems.get(word[:length])) and length <= len(word):
+                positions, limited = spec
+                if not limited or word[length:] in endings:
+                    return positions
+        return ()
+
+    middle["not_words"] = [word for word in middle["not_words"]
+                           if not set(heh_positions(word, middle["contexts"])) <= set(protected(word))
+                           or word.startswith("ه") and 0 not in protected(word)]
+    final["not_words"] = [word for word in final["not_words"] if len(word) - 1 not in protected(word)]
+
+
+def classify(source, target):
+    if " " in target:
+        return "spacing"
+    if not target:
+        return "unresolved"
+    aliases = str.maketrans("هڕڵۆێ", "ەرلوی")
+    def flat(word):
+        return re.sub(r"و+", "و", canonical(word).translate(aliases))
+    return "spelling" if flat(source) == flat(target) else "typo"
+
+
+def nearby_real_stem(word, target, roots, uni):
+    # The rare tail needs an independently attested stem and a real ending.
+    count = lambda value: uni.get(value, EMPTY)[0]
+    for ending in sorted(INFLECTIONS, key=lambda value: (-len(value), value)):
+        if not word.endswith(ending) or len(word) < len(ending) + 3:
+            continue
+        source = word[:-len(ending)]
+        length = len(source)
+        for i in range(length):
+            before, after = source[:i], source[i + 1:]
+            neighbors = [before + after]
+            neighbors.extend(before + char + after for char in ALPHABET if char != source[i])
+            neighbors.extend(source[:i] + char + source[i:] for char in ALPHABET)
+            if i + 1 < length:
+                neighbors.append(before + source[i + 1] + source[i] + source[i + 2:])
+            for neighbor in neighbors:
+                if neighbor in roots and count(neighbor) >= 20 and not target.startswith(neighbor):
+                    return neighbor
+        for char in ALPHABET:
+            neighbor = source + char
+            if neighbor in roots and count(neighbor) >= 20 and not target.startswith(neighbor):
+                return neighbor
+    return None
+
+
+def initial_reh(text):
+    return re.sub(r"(^|[^\wـ\u200c\u200d])ر(?=[^\W\d_])", r"\1ڕ", text)
+
+
+def flat_variants(word):
+    marks = [match for match in FLAT_PATTERN.finditer(word)
+             if not (match.start() == 0 and match[0] == "ڕ")]
+    for match in marks:
+        yield word[:match.start()] + FLAT_MARKS[match[0]] + word[match.end():]
+    if len(marks) > 1:
+        parts = []
+        end = 0
+        for match in marks:
+            parts.extend((word[end:match.start()], FLAT_MARKS[match[0]]))
+            end = match.end()
+        yield "".join(parts) + word[end:]
+
+
+def spelling_uses(uni, word):
+    count = uni.get(word, EMPTY)
+    if word.startswith("ڕ"):
+        alternate = uni.get("ر" + word[1:], EMPTY)
+        return count[0] + alternate[0], count[1] + alternate[1]
+    return count[:2]
+
+
+def flat_candidates(uni, engine):
+    """Propose observed omissions from spellings attested in edited text."""
     candidates = defaultdict(set)
-    for good, (wiki, web, _) in uni.items():
-        if wiki < 20 or not 3 <= len(good) <= 20 or not WORD.fullmatch(good):
+    eligible = set()
+    needs_dictionary = set()
+    for raw, (wiki, web, _) in uni.items():
+        if (wiki < 5 and web < 20) or not FLAT_PATTERN.search(raw) or not WORD.fullmatch(raw):
             continue
-        for bad, kind in trusted_variants(good):
-            if len(bad) < 3 or bad.endswith("ه") or bad not in observed:
-                continue
-            alternate = initial_alternate(bad)
-            for form in {bad, alternate}:
-                bad_wiki, bad_web, _ = uni.get(form, EMPTY)
-                if bad_wiki * (300 if form in roots else 60) > wiki or bad_web * 5 > web:
-                    break
-            else:
-                candidates[bad].add((good, kind))
+        target = initial_reh(raw)
+        edited, training = spelling_uses(uni, target)
+        if edited >= 20:
+            eligible.add(target)
+        elif training >= 20:
+            needs_dictionary.add(target)
+    eligible.update(engine.check(needs_dictionary - eligible))
+    for target in eligible:
+        for flat in flat_variants(target):
+            if sum(spelling_uses(uni, flat)) >= 3:
+                candidates[flat].add(target)
     return candidates
 
-def typing_variants(word):
-    for i, char in enumerate(word):
-        start, end = word[:i], word[i + 1:]
-        if start and end:
-            yield start + end, "key omission"
-        if char not in "ەهوی" and not start.endswith(char) and not end.startswith(char):
-            yield start + char + char + end, "key double"
-        if end and char != end[0]:
-            yield start + end[0] + char + end[1:], "key transpose"
-        for other in BESIDE[char]:
-            yield start + other + end, "key neighbor"
 
+def add_flat_spellings(rules, uni, reviewed, protected, engine, spelling_key):
+    wrong = rules["wrong"]
+    candidates = flat_candidates(uni, engine)
+    approved = reviewed.get("flat_spellings", {})
+    blocked = set(map(initial_reh, protected)) | set(reviewed.get("flat_no_whole", ()))
+    blocked.update(reviewed.get("flat_variants_to_keep", ()))
+    roots = set(map(initial_reh, dictionary_words(DICTIONARY.with_suffix(".dic"), hunspell=True)))
+    with gzip.open(TITLES, "rt", encoding="utf-8") as stream:
+        titles = {initial_reh(word) for line in stream for word in WORD.findall(canonical(line))}
 
-VOWELS = "اەۆێ"
-AMBIGUOUS = "وی"
-CONSONANTS = "".join(c for c in ALPHABET if c not in VOWELS + AMBIGUOUS + "ئه")
-MID_CONTEXTS = (
-    (("ئ",), (ALPHABET + "ءآأإؤةثذصضطظ",)),
-    ((CONSONANTS,), (CONSONANTS,)),
-    ((CONSONANTS,), (AMBIGUOUS,)),
-    ((AMBIGUOUS,), (CONSONANTS + AMBIGUOUS,)),
-    (("^", "ه"), (CONSONANTS + AMBIGUOUS,)),
-    ((CONSONANTS + AMBIGUOUS,), ("ه", VOWELS + AMBIGUOUS)),
-)
+    suffixes = ("ێک", "ێکی", "ێکدا", "ێکە", "ێکیش")
+    verb_tails = ("ووە", "ووەتە", "ووەتەوە", "ووەوە", "ووەتی", "وویەتی", "وونەتەوە",
+                  "ووین", "وونەوە", "بوونی", "بوونەوەی", "بوونەوەکە")
 
-
-def mid_matches(word, index, left, right):
-    before = ("^" + word[:index])[-len(left):]
-    after = word[index + 1:index + 1 + len(right)]
-    return (len(before) == len(left) and len(after) == len(right)
-            and all(c in allowed for c, allowed in zip(before, left))
-            and all(c in allowed for c, allowed in zip(after, right)))
-
-
-def derive_heh(uni, roots, foreign, engine):
-    observed = {word for word in uni if "ه" in word and len(word) <= 24 and word.isalpha()}
-    targets = {word for word, (wiki, web, hosts) in uni.items()
-               if "ە" in word and len(word) <= 24 and WORD.fullmatch(word)
-               and (wiki or web >= 30 and hosts >= 8)}
-    heh_roots = {word for word in roots if "ه" in word}
-    accepted = engine.check(observed | targets | heh_roots)
-    compared = observed | heh_roots
-    all_forms = defaultdict(set)
-    for good in targets:
-        sites = [i for i, c in enumerate(good) if c == "ە" and i]
-        for n in range(1, len(sites) + 1):
-            for edits in combinations(sites, n):
-                chars = list(good)
-                for i in edits:
-                    chars[i] = "ه"
-                bad = "".join(chars)
-                if bad in compared:
-                    all_forms[bad].add(good)
-                alternate = initial_alternate(bad)
-                if alternate != bad and alternate in compared:
-                    all_forms[alternate].add(good)
-
-    protected, related, wiki_alternate = {}, {}, {}
-    for word in compared:
-        wiki, web, _ = uni.get(word, EMPTY)
-        candidates = all_forms.get(word, ())
-        best = max(candidates, key=lambda w: (*uni[w][:2], w), default="")
-        other_wiki, other_web, _ = uni.get(best, EMPTY)
-        wiki_alternate[word] = best
-        edited_family = False
-        if wiki <= 1 and best in accepted and word.count("ه") >= 2:
-            for trim in range(1, min(4, len(word) - 2)):
-                if word[-trim:] != best[-trim:]:
-                    break
-                source, target = word[:-trim], best[:-trim]
-                sw, sv, _ = uni.get(source, EMPTY)
-                tw, tv, _ = uni.get(target, EMPTY)
-                if (source in roots and target in roots and sw <= 1
-                        and tw >= max(30, 30 * sw) and tv >= sv):
-                    edited_family = True
-                    break
-        # The dictionary includes a few heh spellings that compete with an
-        # overwhelmingly dominant, established Kurdish vowel spelling.
-        dominated = (edited_family or (wiki <= 1 and other_wiki >= max(8, wiki * 12) and best in accepted
-                      and (other_web >= 20 or other_wiki >= 40)
-                      and (not wiki or other_web >= 3 * web))
-                     or (wiki < 20 and other_wiki >= max(45, 3 * wiki)
-                         and (len(word) <= 2 or other_web >= 3 * web)))
-        if word in accepted and not dominated:
-            protected[word] = "KurdishHunspell"
-        elif wiki >= (50 if len(word) <= 2 else 4 if word in foreign else 6) and (
-            wiki * (5 if wiki >= 10 else 2) >= other_wiki
-        ):
-            protected[word] = "edited Kurdish Wikipedia use"
-        elif len(word) > 2 and word in foreign and wiki >= 2 and not other_wiki:
-            protected[word] = "foreign word attested in Kurdish Wikipedia without a vowel alternative"
-        else:
-            plausible = {
-                good for good in candidates
-                if (good in accepted or uni[good][0] >= 6 and uni[good][2] >= 4)
-                and (edited_family and good == best or uni[good][0] >= max(2, wiki * 5)
-                     or not wiki and good in accepted and uni[good][1] >= 30)
-            }
-            if plausible:
-                top = max(plausible, key=lambda w: (*uni[w][:2], w))
-                tw, tv, _ = uni[top]
-                related[word] = {w for w in plausible if w == top
-                                 or tw < 12 * max(1, uni[w][0]) or tv < 4 * max(1, uni[w][1])}
-
-    def context_sites(word):
-        return [i for i in range(len(word) - 1) if word[i] == "ه"
-                and any(mid_matches(word, i, *context) for context in MID_CONTEXTS)]
-
-    middle_protected = {word for word in protected if context_sites(word)}
-    not_after = ["ا", "ە"]
-    finals = {word: reason for word, reason in protected.items()
-              if word.endswith("ه") and word[-2:-1] not in not_after}
-    finals["ه"] = "isolated letter, no preceding letter"
-
-    replacements, residual, residual_support = {}, defaultdict(set), Counter()
-    stats = [[0] * 8 for _ in range(len(MID_CONTEXTS) + 1)]
-    for word in observed:
-        wiki, web, _ = uni[word]
-        choices = related.get(word, ())
-        indices = [] if word in middle_protected else context_sites(word)
-        for i in range(len(word) - 1):
-            if word[i] != "ه":
-                continue
-            for j, context in enumerate((*MID_CONTEXTS, (("^",), (CONSONANTS,)))):
-                if not mid_matches(word, i, *context):
-                    continue
-                row = stats[j]
-                if word in protected:
-                    row[2] += wiki
-                    row[3] += web
-                    row[6] += 1
-                elif choices and all(c[i] == "ە" for c in choices):
-                    row[0] += wiki
-                    row[1] += web
-                    row[7] += 1
-                else:
-                    row[4] += wiki
-                    row[5] += web
-        if word.endswith("ه") and word[-2:-1] not in not_after and word not in finals:
-            if WORD.fullmatch(word):
-                indices.append(len(word) - 1)
-        chars = list(word)
-        for i in indices:
-            chars[i] = "ە"
-        runtime = "".join(chars)
-        consistent = {good for good in choices if all(good[i] == "ە" for i in indices)}
-        chosen = next(iter(consistent)) if len(consistent) == 1 else runtime
-        normalized = (word[0] + chosen[1:] if chosen[0] in "رڕ" and word[0] in "رڕ" else chosen)
-        if word != normalized:
-            replacements[word] = normalized
-        if (runtime != normalized and "ه" in runtime[:-1]
-                and (uni.get(chosen, EMPTY)[0] >= 6 or uni.get(chosen, EMPTY)[1] >= 120)
-                and (web >= 8 or wiki)):
-            residual[runtime].add(normalized)
-            residual_support[runtime] += web + 4 * wiki
-
-    final_rules = {"right": "ە", "not_after": not_after, "not_words": sorted(finals)}
-    mid_rules = {"right": "ە", "contexts": MID_CONTEXTS, "not_words": sorted(middle_protected)}
-    diagnostics = {
-        "context_columns": ["known vowel wiki", "known vowel web", "protected wiki", "protected web",
-                            "unresolved wiki", "unresolved web", "protected types", "known vowel types"],
-        "context_evidence": [[*context, row] for context, row in zip(
-            (*MID_CONTEXTS, (("^",), (CONSONANTS,))), stats
-        )],
-        "final_protection": {
-            word: [reason, uni.get(word, EMPTY), uni.get(wiki_alternate.get(word), EMPTY)]
-            for word, reason in sorted(finals.items())
-        },
-        "middle_protection": {
-            word: [protected[word], uni.get(word, EMPTY), uni.get(wiki_alternate.get(word), EMPTY)]
-            for word in sorted(middle_protected)
-        },
-    }
-    return final_rules, mid_rules, replacements, residual, residual_support, diagnostics
-
-
-def fold_counts(uni, pairs, replacements):
-    unigrams = dict(uni)
-    for word, target in replacements.items():
-        # Read the source rows from the original counts so chains apply once.
-        unigrams.pop(word, None)
-
-    def accumulate(table, key, row):
-        old = table.get(key)
-        if old is None:
-            table[key] = row
-        else:
-            # Distinct hosts can overlap. Their maximum is a valid lower bound.
-            table[key] = (old[0] + row[0], old[1] + row[1], max(old[2], row[2]))
-
-    for word, target in replacements.items():
-        accumulate(unigrams, target, uni[word])
-    folded_pairs = {}
-    for phrase, row in pairs.items():
-        left, _, right = phrase.partition(" ")
-        a, b = replacements.get(left, left), replacements.get(right, right)
-        accumulate(folded_pairs, a + " " + b, row)
-    return unigrams, folded_pairs
-
-
-def build(counts, dictionary, arabic_path, engine, max_wrong):
-    persian = dictionary_words(HAZM)
-    arabic = dictionary_words(arabic_path, hunspell=True)
-    foreign = persian | arabic
-    roots = dictionary_words(dictionary.with_suffix(".dic"), hunspell=True)
-    final_rules, mid_rules, replacements, residual, _, heh_details = derive_heh(
-        counts["uni"], roots, foreign, engine
-    )
-    uni, pairs = fold_counts(counts["uni"], counts["pairs"], replacements)
-
-    def count(word):
-        return uni.get(word, EMPTY)
-
-    def score(word):
-        wiki, web, _ = count(word)
-        return 4 * wiki + web
-
-    def independent(word):
-        wiki, web, domains = count(word)
-        return wiki >= 15 and web >= 100 and domains >= 12
-
-    def rarer(bad, good, wiki_ratio, web_ratio):
-        aw, av, ad = count(bad)
-        bw, bv, bd = count(good)
-        return (
-            (not aw or aw * wiki_ratio <= bw)
-            and (not av or av * web_ratio <= bv)
-            and (ad < 4 or ad * 2 <= bd or av * web_ratio * 3 <= bv)
-        )
-
-    def well_formed(word):
-        return 2 <= len(word) <= 20 and bool(WORD.fullmatch(word))
-
-    vocabulary = {word for word, (wiki, web, domains) in uni.items() if well_formed(word)
-                  and wiki + web >= 20 and (wiki >= 2 or domains >= MIN_DOMAINS)}
-    accepted_vocabulary = engine.check(vocabulary)
-    known = {w for w in vocabulary if w in accepted_vocabulary or independent(w)}
-    trusted = trusted_candidates(uni, roots, {w for w, (_, web, _) in uni.items() if web})
-    prospects = defaultdict(set)
-    checked = set()
-    opportunities = Counter()
-
-    def wiki_clear(bad, good):
-        bw = count(good)[0]
-        aw = max(count(bad)[0], count(initial_alternate(bad))[0])
-        return bw >= 50 and aw * 200 < bw
-
-    @cache
-    def stems(word):
-        analyses = engine.analyses(word)
-        return ({token.removesuffix(":ts") for row in analyses
-                 for token in row.split() if token.endswith(":ts")}
-                | {lemma for row in analyses for lemma in re.findall(f"lem:([{ALPHABET}]+)", row)})
-
-    def real_inflection(bad, good):
-        source = stems(bad)
-        target = stems(good)
-        if source & target:
-            return True
-        competing = max((count(stem)[0] for stem in target), default=0)
-        return any(stem in roots and count(stem)[0] >= max(3, competing / 20)
-                   for stem in source)
-
-    def plausible(bad, good, kind):
-        if bad == good or initial_alternate(bad) == good or bad.endswith("ه"):
-            return False
-        if len(bad) < (2 if kind == "initial ئ" else 3):
-            return False
-        if bad in foreign or initial_alternate(bad) in foreign:
-            return False
-        # A second common word or a conventional initial reh form is evidence
-        # against a whole-word rule, even if the dictionary missed it.
-        if independent(bad) or bad in replacements:
-            return False
-        if independent(initial_alternate(bad)) and initial_alternate(bad) != bad:
-            return False
-        if kind in SLIP_ORDER:
-            # Final ê is a productive nominal suffix, including in Kurmanji
-            # names embedded in Sorani. Do not infer an izafe replacement.
-            if kind == "added ێ" and bad.endswith("ێ") and bad[:-1] in known:
-                return False
-            if wiki_clear(bad, good):
+    def productive_edit(source, target):
+        for bad, good in reviewed.get("flat_stems", {}).items():
+            if source.startswith(bad) and good + source[len(bad):] == target:
                 return True
-            # A small canonical word can contribute unseen slips. For less
-            # certain observed spellings, require a clear web imbalance too.
-            return (not count(bad)[0] and not count(initial_alternate(bad))[0]
-                    and good in accepted_vocabulary and rarer(bad, good, 1, 10))
-        if not count(bad)[0] and not count(initial_alternate(bad))[0] and good in accepted_vocabulary:
-            if kind.startswith("key "):
-                return rarer(bad, good, 1, 25) and (kind != "key neighbor" or bad in uni)
-            if kind != "ا for ە" and not kind.startswith(("loan ", "initial آ", "initial أ", "initial إ")):
-                return rarer(bad, good, 1, 10)
-        wiki, web, hosts = count(good)
-        if wiki < 25 and (web < 130 or hosts < MIN_DOMAINS):
-            return False
-        if kind.startswith("key "):
-            return score(good) >= 900 and bad in uni and rarer(bad, good, 250, 200)
-        if kind.startswith(("loan ", "initial آ", "initial أ", "initial إ")):
-            return bad in uni and rarer(bad, good, 12, 8)
-        if kind in ("omitted ە", "ا for ە") or kind.startswith(("single ", "double ")):
-            return rarer(bad, good, 30, 18) and (
-                bad in uni or kind == "omitted ە" and good not in foreign and score(good) >= 1600
-            )
-        return rarer(bad, good, 25, 12)
+        for suffix in suffixes:
+            if target.endswith(suffix):
+                stem = target[:-len(suffix)]
+                if source == stem + "ی" + suffix[1:] and (stem in roots or spelling_uses(uni, stem)[0] >= 20):
+                    return True
+        return any(target.endswith(tail) and source == target[:-len(tail)] + tail.replace("وو", "و", 1)
+                   for tail in verb_tails)
 
-    for good in known:
-        available = set()
-        for bad, kind in regular_variants(good):
-            if kind in SLIP_ORDER and len(bad) >= 3:
-                available.add(kind)
-            if plausible(bad, good, kind):
-                prospects[bad].add((good, kind))
-            if kind.startswith("loan "):
-                for i, char in enumerate(bad):
-                    if char in LETTER_ERRORS and (i or char != "ڕ"):
-                        combined = bad[:i] + LETTER_ERRORS[char] + bad[i + 1:]
-                        if combined in uni and plausible(combined, good, kind):
-                            prospects[combined].add((good, kind))
-        for kind in available:
-            opportunities[kind] += count(good)[1]
-        if len(good) >= 5 or len(good) == 4 and score(good) >= 100:
-            for bad, kind in typing_variants(good):
-                if plausible(bad, good, kind):
-                    prospects[bad].add((good, kind))
+    def options(source):
+        wiki, web = spelling_uses(uni, source)
+        if source in roots or source in titles or len(source) < 4:
+            return ()
+        readings = {target: spelling_uses(uni, target) for target in candidates[source]}
+        return tuple(target for target, (edited, training) in readings.items()
+                if edited >= max(20, 12 * wiki) and training >= 2 * web
+                and (productive_edit(source, target) or len(source) >= 5 and edited >= max(50, 20 * wiki))
+                and re.sub(r"یت(?=(?:ەوە|ە)?$)", "ێت", source) != target
+                and all(other == target or edited >= 5 * other_edited and training >= 5 * other_training
+                        for other, (other_edited, other_training) in readings.items()))
 
-    # The only possible run-together rules have a preposition at the boundary
-    # and are well attested as separate words in both corpora.
-    joined_candidates = {}
-    for phrase, evidence in pairs.items():
-        left, space, right = phrase.partition(" ")
-        if left not in FREE_BOUNDARIES or not space or not WORD.fullmatch(right):
+    tentative = {source: targets[0] for source in sorted(candidates.keys() - wrong.keys() - blocked)
+                 if len(targets := options(source)) == 1}
+    accepted = engine.check(set(tentative))
+    additions = {bad: good for bad, good in tentative.items()
+                 if bad not in accepted and ("ه" not in bad or spelling_key(bad) == bad)
+                 and not any("po:propn" in row.split() for row in engine.analyses(bad))
+                 and (productive_edit(bad, good) or any(
+                     {"po:noun", "po:adj", "po:adv", "po:verb"}.intersection(row.split())
+                     and "po:propn" not in row.split() for row in engine.analyses(good)))}
+    reviewed_keys = set()
+    for bad, good in approved.items():
+        if bad in candidates and good in candidates[bad] and bad not in blocked:
+            key = spelling_key(bad)
+            if key == bad or (key not in blocked and key not in roots and spelling_uses(uni, key)[0] == 0
+                              and wrong.get(key, good) == good):
+                additions[key] = good
+                reviewed_keys.add(key)
+
+    for source in reviewed.get("flat_no_whole", ()):
+        wrong.pop(source, None)
+    targets = {word for target in wrong.values() for word in target.split()}
+    additions = {bad: good for bad, good in additions.items()
+                 if good not in wrong and good not in additions and (bad not in targets or bad in reviewed_keys)}
+    reviewed_targets = additions.keys() & targets
+    for bad, good in wrong.items():
+        words = good.split()
+        if reviewed_targets.intersection(words):
+            wrong[bad] = " ".join(additions.get(word, word) for word in words)
+    wrong.update(additions)
+
+    rules["wrong"] = dict(sorted(wrong.items()))
+    for row in reviewed.get("flat_near", ()):
+        _, neighbor, source, target = row
+        if source not in wrong and target not in wrong and source != target:
+            rules["near"].append(row)
+    return len(candidates), len(additions)
+
+
+def normalize_reh(rules, uni, roots):
+    """Use the same spelling key as the initial letter rule."""
+    normalized = defaultdict(set)
+    for word, target in rules["wrong"].items():
+        key, right = initial_reh(word), initial_reh(target)
+        if key != right:
+            normalized[key].add(right)
+        parts = right.split()
+        if len(parts) > 1 and parts[0] == "و" and parts[1].startswith("ڕ"):
+            if "".join(parts) == key:
+                offset = len(parts[0])
+                alternate = key[:offset] + "ر" + key[offset + 1:]
+                wiki, web, _ = uni.get(alternate, EMPTY)
+                if not wiki and web >= 12 and alternate not in roots:
+                    normalized[alternate].add(right)
+    rules["wrong"] = {word: next(iter(targets)) for word, targets in sorted(normalized.items())
+                      if len(targets) == 1}
+    rules["near"] = [[side, *map(initial_reh, fields[:3]), *fields[3:]]
+                     for side, *fields in rules["near"]]
+    for field in ("join_next", "join_prev"):
+        joins = defaultdict(set)
+        for word, partners in rules[field].items():
+            joins[initial_reh(word)].update(map(initial_reh, partners))
+        rules[field] = {key: sorted(values) for key, values in sorted(joins.items())}
+    for field in ("code_finals", "code_mids"):
+        for spec in rules[field].values():
+            spec["not_words"] = sorted(set(map(initial_reh, spec["not_words"])))
+            if "stems" in spec:
+                spec["stems"] = [[initial_reh(stem), *data] for stem, *data in spec["stems"]]
+    rules.update(initial_reh=True, remove_zwnj=True)
+
+
+def regional_flat(word):
+    return re.sub(r"وو|[ڕڵێۆ]", lambda match: FLAT_MARKS[match[0]], word)
+
+
+def add_regional_spellings(rules, uni, reviewed, protected, spelling_key, engine):
+    regional = reviewed["regional"]
+    foreign = dictionary_words(INPUTS / "hazm-words.dat")
+    foreign.update(dictionary_words(INPUTS / "ar.dic", hunspell=True))
+    wrong = rules["wrong"]
+    proposals = defaultdict(set)
+    regional_verbs = set()
+    for stem in regional["verb_stems"]:
+        for ending in regional["verb_endings"]:
+            tail = stem + ending
+            right = "ئە" + tail
+            if sum(spelling_uses(uni, right)) or stem in regional["productive_stems"]:
+                regional_verbs.add(right)
+                for part in {tail, regional_flat(tail), *flat_variants(tail)}:
+                    proposals["ا" + part].add(right)
+
+    for right in regional["initial_words"]:
+        for word in {right, regional_flat(right), *flat_variants(right)}:
+            if word.startswith("ئا"):
+                proposals["آ" + word[2:]].add(right)
+                proposals["ا" + word[2:]].add(right)
+            elif word[:2] in ("ئە", "ئێ", "ئی", "ئو", "ئۆ"):
+                proposals["ا" + word[2:]].add(right)
+                if word[:2] in ("ئێ", "ئی"):
+                    for prefix in ("ای", "إی", "إ"):
+                        proposals[prefix + word[2:]].add(right)
+                elif word.startswith("ئە"):
+                    proposals["أ" + word[2:]].add(right)
+                else:
+                    proposals["او" + word[2:]].add(right)
+            if word[1:2] in "ەۆ":
+                proposals["ا" + word[1:]].add(right)
+
+    for right in regional["missing_vowel"]:
+        for word in {right, regional_flat(right)}:
+            for pos, char in enumerate(word):
+                if char == "ە" and 0 < pos < len(word) - 1:
+                    proposals[word[:pos] + word[pos + 1:]].add(right)
+
+    for right, (wiki, web, _) in uni.items():
+        if (wiki >= 20 and len(right) > 2 and right[0] == "ئ"
+                and right[1] in "اەێیوۆ" and WORD.fullmatch(right)):
+            target = initial_reh(right)
+            for form in {target, regional_flat(target)}:
+                for prefix in ("ا", "ای") if right[1] in "ێی" else ("ا",):
+                    source = prefix + form[2:]
+                    if source in proposals:
+                        proposals[source].add(target)
+        # A silent vowel also disappears in inflected forms and compounds.
+        if (wiki < 80 or web < 80 or len(right) < 6 or not WORD.fullmatch(right)
+                or not (right in regional_verbs or right.startswith(("دە", "نا", "بە", "لە", "هە", "نە", "گە")))):
             continue
-        bad = left + right
-        if not (bad not in foreign and evidence[0] >= 6 and evidence[1] >= 40 and evidence[2] >= 6):
-            continue
-        if bad not in uni and (evidence[0] < 35 or evidence[1] < 120 or evidence[2] < 15):
-            continue
-        if count(bad)[0] * 60 <= evidence[0] and count(bad)[1] * 10 <= evidence[1]:
-            joined_candidates.setdefault(bad, set()).add(phrase)
-            checked.update((left, right, bad))
-
-    # All attested slips take part in process learning. Bound the unseen
-    # shortlist before consulting the lexicon to keep a clean build tractable.
-    unseen_types = defaultdict(list)
-    for bad, options in prospects.items():
-        if bad not in uni:
-            for kind in {kind for _, kind in options}:
-                best = max(score(good) for good, k in options if k == kind)
-                unseen_types[kind].append((-best, len(bad), bad))
-    shortlisted = set().union(*(
-        {bad for _, _, bad in sorted(bucket)[:max_wrong if kind in SLIP_ORDER else 2000]}
-        for kind, bucket in unseen_types.items()
-    ))
-    for bad in set(prospects) - uni.keys() - shortlisted:
-        del prospects[bad]
-    checked.update(prospects)
-    checked.update(trusted)
-    checked.update(residual)
-    checked.update(initial_alternate(word) for word in checked.copy())
-    accepted = engine.check(checked)
-    # Proper names and their inflections admit more transliteration variation.
-    # Morphological tags come from Hunspell rather than inferred suffix removal.
-    names = {word for word in accepted_vocabulary if any("po:propn" in row for row in engine.analyses(word))}
-
-    # Treat a word as unsafe to mark when it consists of two independently
-    # attested short words. Permit only explicitly measured boundary rules.
-    def possible_compound(word):
-        return any(
-            word[:i] in known and word[i:] in known
-            for i in range(2, len(word) - 1)
-        )
-
-    def trusted_option(bad, good):
-        # Sorani marks person with یت/ێت or ین/ێن, including before enclitics.
-        # Hunspell sometimes misses the valid ی form of a conjugated verb.
-        verb = any("po:verb" in row.split() for row in engine.analyses(good))
-        ending = re.search(r"ێ[تن](?:ەوە|ە|یش)?$", good)
-        person = good[:ending.start()] + "ی" + good[ending.start() + 1:] if ending else good
-        if (ending and bad == person and (verb or "دە" in good[:-2]
-                or good.startswith(("نە", "نا", "هەب", "بب", "بک", "بگ")))):
-            return False
-        if good.startswith("دە") and (verb or ending or re.fullmatch(r"دە.{1,2}ەن", good)):
-            if bad in {"د" + good[2:], "د" + person[2:]}:
-                return False  # Badini present prefix د
-        if good.endswith("ەوە") and bad == good[:-2]:
-            return False  # The shorter verb can have its own completed form.
-        if bad in foreign and count(bad)[0] >= 100:
-            return False
-        return not (bad in names and good in names)
-
-    # Learn which processes recur across distinct stems and domains.
-    support = Counter()
-    slip_tokens = Counter()
-    affix_overrides = set()
-    proposed = {}
-    for bad, candidates in prospects.items():
-        alternate = initial_alternate(bad)
-        if possible_compound(bad) or any(w in roots and sum(count(w)[:2]) for w in (bad, alternate)):
-            continue
-        veto = bool({bad, alternate} & accepted)
-        candidates = {(good, kind) for good, kind in candidates if good in known
-                      and not (good in names and count(bad)[0] and (
-                          kind.startswith(("key ", "single ", "double ", "missing "))
-                          or kind in ("omitted ە", "ا for ە")
-                      ))}
-        if veto:
-            strict = {(good, kind) for good, kind in candidates if kind in SLIP_ORDER
-                      and wiki_clear(bad, good) and not real_inflection(bad, good)}
-            if len({good for good, _ in strict}) != 1:
+        target = initial_reh(right)
+        for pos, char in enumerate(target[1:-1], 1):
+            if char != "ە":
                 continue
-            candidates = strict
-            affix_overrides.add(bad)
-        if candidates:
-            proposed[bad] = candidates
-            if count(bad)[1] and (count(bad)[0] or count(bad)[2] >= 2):
-                support.update({kind for _, kind in candidates})
-                evidenced = {(good, kind) for good, kind in candidates
-                             if kind in SLIP_ORDER and wiki_clear(bad, good)}
-                if bad not in trusted and len({good for good, _ in evidenced}) == 1:
-                    share = count(bad)[1] / len(evidenced)
-                    for _, kind in evidenced:
-                        slip_tokens[kind] += share
+            source = target[:pos] + target[pos + 1:]
+            edited, training = spelling_uses(uni, source)
+            if edited <= 1 and 5 <= training <= web // 8:
+                proposals[source].add(target)
 
-    # Trust the edited contrast for common slips, even when Hunspell can
-    # construct the token or it is widespread in unedited text.
-    trusted_options = {}
-    for bad, options in trusted.items():
-        if bad in REVIEWED_REAL_FORMS or any(not trusted_option(bad, good) for good, _ in options):
-            proposed.pop(bad, None)
+    for right in regional["letter_words"]:
+        for normal in {right, regional_flat(right), *flat_variants(right)}:
+            for pos, char in enumerate(normal):
+                for old in {"ە": "ة", "ۆ": "ؤ", "ێ": "ئ"}.get(char, ""):
+                    proposals[normal[:pos] + old + normal[pos + 1:]].add(right)
+
+    blocked = foreign | protected | set(regional["keep"]) | regional_verbs
+    map_candidates = {source for source in proposals if source[0] not in "اآأإ"
+                      and not any(char in source for char in "ةؤ")}
+    accepted = engine.check(map_candidates - blocked)
+
+    def changes_person(source, target):
+        if not re.search(r"یت(?:ەوە|ە)?$", source) or not re.search(r"ێت(?:ەوە|ە)?$", target):
+            return False
+        alternate = re.sub(r"ێت(?=(?:ەوە|ە)?$)", "یت", target)
+        return (target in regional_verbs or alternate in regional_verbs or
+                any("po:verb" in row.split() for row in engine.analyses(alternate)))
+
+    additions = {}
+    for source, targets in sorted(proposals.items()):
+        source = initial_reh(source)
+        if (source in blocked or source in accepted or source.startswith("ال")
+                or source in map_candidates and spelling_uses(uni, source)[0] >= 5
+                or spelling_key(source) != source):
             continue
-        trusted_options[bad] = options
-        proposed[bad] = options
-        kinds = {kind for _, kind in options}
-        if len({good for good, _ in options}) == 1:
-            for kind in kinds & TRUSTED_SLIPS:
-                slip_tokens[kind] += count(bad)[1] / len(kinds)
-
-    rates = {kind: slip_tokens[kind] / max(1, opportunities[kind]) for kind in RANKED_SLIPS}
-
-    # Find plausible one-letter rivals among common words, including rivals
-    # outside the selected error processes.
-    shapes = defaultdict(set)
-    for word in known:
-        if score(word) >= 350:
-            for i in range(len(word)):
-                shapes[word[:i], word[i + 1:]].add(word)
-
-    wrong, classes = {}, {}
-    for bad, options in proposed.items():
-        if bad in REVIEWED_REAL_FORMS or bad.endswith(("مانن", "تانن", "یانن")):
+        if len(targets) != 1:
+            if source[0] in "اأ" and targets <= regional_verbs:
+                additions[source] = ""
             continue
-        options = {
-            (good, kind) for good, kind in options
-            if (bad in trusted_options or support[kind] >= (3 if kind.startswith(("initial ", "loan ")) else 8))
-            and not (kind == "key neighbor" and bad.endswith("ت") and good == bad[:-1] + "ی")
-        }
-        fixes = {good for good, _ in options}
-        if not fixes:
+        target = next(iter(targets))
+        if changes_person(source, target):
+            # The flat third-person ending is also a live second-person ending.
+            if source.startswith(("ا", "أ")):
+                additions[source] = ""
             continue
-        if len(fixes) != 1:
-            wrong[bad] = ""
+        if source != target and target not in wrong and spelling_key(target) == target:
+            if source not in wrong or wrong[source] in ("", target):
+                additions[source] = target
+    for source, target in regional["reviewed_words"].items():
+        if source not in protected and not source.startswith("ال") and target not in wrong:
+            additions[source] = target
+    for word in regional_verbs | set(regional["keep"]):
+        wrong.pop(word, None)
+    for word in tuple(wrong):
+        if word.startswith("ال"):
+            del wrong[word]
+    wrong.update(additions)
+
+    phrases = {}
+    for right in regional["syllable_words"]:
+        variants = {right, regional_flat(right), *flat_variants(right)}
+        for word in sorted(variants):
+            hehs = [i + 1 for i, char in enumerate(word[:-1]) if char == "ە"]
+            for size in (1, 2):
+                for cuts in combinations(hehs, size):
+                    parts = [word[a:b] for a, b in zip((0, *cuts), (*cuts, len(word)))]
+                    if not all(part in regional["syllables"] for part in parts[:-1]):
+                        continue
+                    if size == 1 and parts[0] in regional["ambiguous_heads"].get(parts[-1], ()):
+                        continue
+                    prefix = [part.replace("ە", "ه") for part in parts[:-1]]
+                    tail = parts[-1]
+                    if not tail or tail in regional["keep_tails"]:
+                        continue
+                    for end in {tail, tail.replace("ە", "ه")}:
+                        source = " ".join((*prefix, end))
+                        phrases.setdefault(source, set()).add(right)
+    for prefix, tails in regional["detached_verbs"].items():
+        for tail in tails:
+            right = prefix + tail
+            if right in wrong:
+                continue
+            for loose in {prefix, prefix.replace("ە", "ه")}:
+                phrases.setdefault(loose + " " + tail, set()).add(right)
+    for source, targets in tuple(phrases.items()):
+        key = " ".join(initial_reh(spelling_key(part)) for part in source.split())
+        phrases.setdefault(key, set()).update(targets)
+    join = {}
+    for source, targets in sorted(phrases.items()):
+        if len(targets) != 1 or targets.intersection(wrong):
+            continue
+        target = next(iter(targets))
+        if changes_person(canonical(source), target):
+            continue
+        prefix, *tails = source.split()
+        if prefix in ("دە", "ده") and len(tails) == 1 and any(
+                "po:noun" in row.split() for row in engine.analyses(tails[0])):
+            continue
+        if (prefix.translate(str.maketrans("ه", "ە")) in ("لە", "بە", "کە", "نە", "وە", "مە")
+                and len(tails) == 1 and (spelling_uses(uni, tails[0])[0] >= 20
+                                         or engine.analyses(tails[0]))):
+            continue
+        joined = spelling_key(initial_reh(source.replace(" ", "")))
+        if joined != target and joined not in wrong and spelling_uses(uni, joined)[0] >= 5:
+            continue
+        join[source] = target
+    rules["wrong"] = dict(sorted(wrong.items()))
+    finals = rules["code_finals"]["ه"]
+    finals["not_words"] = sorted(set(finals["not_words"]) |
+                                 {word for word in regional["keep"] if word.endswith("ه")})
+    for row in regional["near"]:
+        if row[3] not in wrong:
+            rules["near"].append(row)
+    rules["regional"] = {"join": join, "foreign": regional["foreign_cues"],
+                         "keep_initial": regional["keep_initial"]}
+    return len(additions), len(join)
+
+
+def add_everyday_spellings(rules, counts, reviewed, protected, spelling_key, engine):
+    """Expand common spelling families and disambiguate frequent short words."""
+    spec = reviewed["everyday"]
+    uni = counts["uni"]
+    wrong = rules["wrong"]
+    near = rules["near"]
+    region = rules["regional"]
+    approved = {}
+    for bad, good in spec["stems"].items():
+        for source in nominal_forms(bad):
+            approved[source] = good + source[len(bad):]
+    stems = dict(reviewed.get("flat_stems", {})) | spec["productive"]
+    for target, (edited, _, _) in uni.items():
+        if edited < 5 or not WORD.fullmatch(target):
+            continue
+        target = initial_reh(target)
+        variants = flat_variants(target)
+        for source in variants:
+            if (any(target.startswith(good) and bad + target[len(good):] == source
+                    for bad, good in stems.items())
+                    or "بوون" in target and source == target.replace("بوون", "بون", 1)):
+                approved.setdefault(source, target)
+    for source, target in sorted(approved.items()):
+        if source in protected and source not in spec["stems"]:
+            continue
+        if (source in spec["preferred"]
+                or spelling_uses(uni, target)[0] >= max(5, 20 * spelling_uses(uni, source)[0])):
+            if (target not in wrong and spelling_key(source) == source and wrong.get(source, target) in ("", target)
+                    and not any("po:propn" in row.split() for row in engine.analyses(source))):
+                wrong[source] = target
+    for bad, good in spec["regional_verbs"].items():
+        for target, (edited, web, _) in uni.items():
+            if target.startswith(good) and edited + web and WORD.fullmatch(target) and target not in wrong:
+                if target[len(good):] not in spec["verb_endings"]:
+                    continue
+                source = bad + target[len(good):]
+                if source not in protected and wrong.get(source, target) in ("", target):
+                    wrong[source] = target
+        wrong[bad] = good
+    smell_forms = set(spec["smell"])
+    for stem in ("گوڵ", "عەتر"):
+        smell_forms.update(stem + ending for ending in NOMINAL_ENDINGS)
+        smell_forms.update(form for form in nominal_forms(stem) if form in uni)
+    for ending in spec["being_endings"]:
+        for prefix in ("", "نە"):
+            wrong[prefix + "بون" + ending] = prefix + "بوون" + ending
+        near.extend(["after", form, "بون" + ending, ""] for form in sorted(smell_forms))
+    keep = region.setdefault("keep_contexts", [])
+    keep.extend(spec["keep_contexts"])
+    wrong["هەلە"] = "هەڵە"
+    for word, target in sorted(wrong.items()):
+        if not word.startswith("هەلە") or target != "هەڵە" + word[len("هەلە"):]:
+            continue
+        keep.extend([cue, word, ""] for cue in spec["chance_before"])
+        keep.extend(["", word, cue] for cue in spec["chance"])
+        keep.append(["", word, "بۆ"])
+        if word != "هەلە":
+            keep.extend(["", word, cue] for cue in ("باشە", "زێڕین"))
+    for word in ("بەڕیز", "بەرێز"):
+        keep.extend(["", word, cue] for cue in spec["row_followers"])
+    for word in ("بو", "باشه"):
+        wrong.pop(word, None)
+    region["terminal_be"] = True
+    near[:] = [row for row in near if row[2] != "بو"]
+    counts_by_neighbor = defaultdict(lambda: [0, 0])
+    for pair, (edited, _, _) in counts["pairs"].items():
+        if edited < 1 or "بو" not in pair and "بۆ" not in pair:
+            continue
+        first, second = pair.split(" ", 1)
+        if first in ("بۆ", "بوو"):
+            counts_by_neighbor["after", initial_reh(second)][first == "بوو"] += edited
+        if second in ("بۆ", "بوو"):
+            counts_by_neighbor["before", initial_reh(first)][second == "بوو"] += edited
+    for (side, neighbor), (purpose, past) in sorted(counts_by_neighbor.items()):
+        if neighbor in wrong or not WORD.fullmatch(neighbor):
+            continue
+        if purpose >= max(20, 20 * past) and (
+                side == "after" and neighbor not in spec["cleft_followers"]
+                or side == "before" and neighbor in spec["purpose_cues"]):
+            near.append([side, neighbor, "بو", "بۆ"])
+        if past >= max(20, 20 * purpose) and (side == "before" or neighbor in spec["clause_cues"]):
+            near.append([side, neighbor, "بو", "بوو"])
+    left = set(spec["copula_questions"])
+    near[:] = [row for row in near if not (row[0] == "before" and row[2] == "بو" and row[1] in left)]
+    near.extend(["before", cue, "بو", "بوو"] for cue in sorted(left))
+    rules["near_prefer_left"] = {"بو": sorted(left)}
+    rules["near_between"] = sorted(
+        [(cue, "بو", following, "بۆ") for cue in left for following in spec["copula_pronouns"]]
+        + [(cue, "بو", following, "بوو") for cue in left for following in spec["copula_followers"]]
+        + [(cue, "بو", "*", "") for cue in left - set(spec["copula_always_past"])]
+    )
+
+    wrong.pop("سالی", None)
+    wrong.pop("سنور", None)
+    calendar = set(spec["calendar_followers"])
+    for pair, (edited, web, _) in counts["pairs"].items():
+        first, _, second = pair.partition(" ")
+        if first == "ساڵی" and edited and edited + web >= 30 and WORD.fullmatch(second):
+            uses = spelling_uses(uni, second)[1]
+            if uses and 12 * web >= uses:
+                calendar.add(initial_reh(second))
+    near.extend(["after", cue, "سالی", "ساڵی"] for cue in sorted(calendar))
+    near.append(["after", "0", "سالی", "ساڵی"])
+    near.extend(["before", cue, "سنور", "سنوور"] for cue in spec["border_cues"])
+    her_followers = set(spec["her_followers"])
+    for pair, (edited, web, _) in counts["pairs"].items():
+        first, _, second = pair.partition(" ")
+        if first == "هەر" and edited >= 5 and web >= 20 and WORD.fullmatch(second) and re.search("[ەێۆڵڕ]", second):
+            her_followers.add(initial_reh(second))
+    near.extend(["after", cue, "هر", "هەر"] for cue in sorted(her_followers))
+
+    for phrase, right in spec["join"].items():
+        region["join"][phrase] = right
+        key = " ".join(spelling_key(part) for part in phrase.split())
+        region["join"][key] = right
+    for phrase, target in list(region["join"].items()):
+        if target == "یەکە":
+            del region["join"][phrase]
+    near.extend(spec["near"])
+    persian_verbs = {prefix + stem + ending for prefix in ("می", "نمی") for stem in spec["persian_stems"]
+                     for ending in ("م", "ی", "د", "یم", "ید", "ند")}
+    region["foreign"] = sorted(set(region["foreign"]) | set(spec["foreign"]) | persian_verbs)
+    region["foreign_prefixes"] = ["و", "ف"]
+    region["unfold_ta"] = True
+    finals = rules["code_finals"]["ه"]
+    finals["not_words"] = sorted(set(finals["not_words"]) | {"باشه", "چه"})
+    arabic = dictionary_words(INPUTS / "ar.dic", hunspell=True)
+    frequent_ta = set(reviewed["regional"]["letter_words"]) | set(spec["ta_words"])
+    for target, (edited, _, _) in uni.items():
+        if edited < 20 or "ە" not in target or not WORD.fullmatch(target) or target in wrong:
+            continue
+        variants = {target.replace("ە", "ة")}
+        variants.update(target[:i] + "ة" + target[i + 1:] for i, letter in enumerate(target) if letter == "ە")
+        for source in variants - arabic - protected:
+            if source in uni or target in frequent_ta:
+                wrong.setdefault(initial_reh(source), initial_reh(target))
+    for source, target in list(wrong.items()):
+        if target and "ە" in source:
+            variants = {source.replace("ە", "ة")}
+            variants.update(source[:i] + "ة" + source[i + 1:] for i, char in enumerate(source) if char == "ە")
+            for variant in variants - protected - arabic:
+                if sum(spelling_uses(uni, variant)):
+                    wrong.setdefault(variant, target)
+    for word in spec["arabic_function_forms"]:
+        wrong.pop(word, None)
+        wrong.pop(word.replace("ة", "ە"), None)
+    wrong.update(spec["direct"])
+    middle = rules["code_mids"]["ه"]
+    middle["not_words"] = sorted(set(middle["not_words"]) | set(spec["keep_medial_heh"]))
+    # Earlier corrections can point to spellings newly accepted as slips.
+    for bad, good in list(wrong.items()):
+        seen = {bad}
+        while good in wrong and wrong[good] and good not in seen:
+            seen.add(good)
+            good = wrong[good]
+        wrong[bad] = good if good not in wrong else ""
+    rules["wrong"] = dict(sorted(wrong.items()))
+    rules["near"] = sorted({tuple(row) for row in near})
+
+
+def build(counts, release, engine):
+    reviewed = read_json(REVIEWED)
+    uni = counts["uni"]
+    roots = dictionary_words(DICTIONARY.with_suffix(".dic"), hunspell=True)
+    final, middle, heh_stems, heh_families = stem_protections(release, uni, roots, reviewed["real_heh_stems"])
+    final_words = set(final["not_words"])
+    middle_words = set(middle["not_words"])
+    reviewed_forms = REVIEWED_REAL_FORMS | reviewed["protected_forms"]
+    families = {form: reason for stem, reason in sorted(reviewed["protected_stems"].items())
+                for form in nominal_forms(stem)}
+    restored_stems = reviewed.get("restored_spelling_stems", {})
+    restored = {form for stem in restored_stems for form in nominal_forms(stem)}
+    restored.update(reviewed.get("restored_spellings", ()))
+
+    def spelling_key(word):
+        chars = list(canonical(word))
+        raw = "".join(chars)
+        if raw not in middle_words:
+            for i in heh_positions(raw, middle["contexts"]):
+                chars[i] = "ە"
+        if raw.endswith("ه") and raw not in final_words and raw[-2:-1] not in final["not_after"]:
+            chars[-1] = "ە"
+        return "".join(chars)
+
+    dropped, wrong = {}, {}
+    for bad, good in release["wrong"].items():
+        reason = reviewed_forms.get(bad) or families.get(bad)
+        kind = classify(bad, good)
+        if not reason and (bad in middle_words or bad in heh_families and bad in roots) and kind != "spacing":
+            # A spelling exception can still carry a typo elsewhere. Only veto
+            # a whole-word rewrite that changes letters inside the known stem.
+            if good and bad.replace("ه", "ە") == good.replace("ه", "ە"):
+                reason = "Real heh in a protected stem"
+        if (not reason and good and bad.endswith(("یی", "نن"))
+                and good == bad[:-1] and (good in roots or uni.get(good, EMPTY)[0] >= 10)):
+            reason = "Possible ezafe or plural copula"
+        if (not reason and good and bad.endswith("و") and not good.endswith("و")
+                and " " not in good
+                and (bad[:-1] in roots or classify(bad[:-1], good) == "spelling")):
+            reason = "Possible attached conjunction"
+        if not reason and good and (ending := re.search(r"ی[تن]?(?:ەوە|ە|یش)?$", bad)):
+            alternative = bad[:ending.start()] + "ێ" + bad[ending.start() + 1:]
+            if good == alternative and any("po:verb" in row.split() for row in engine.analyses(good)):
+                reason = "Possible verb person contrast"
+        if (not reason and kind == "typo" and sum(uni.get(bad, EMPTY)[:2]) < 5):
+            if alternate := nearby_real_stem(bad, good, roots, uni):
+                reason = f"Rare consonant edit near stem {alternate}"
+        if reason and not (kind == "spelling" and bad in restored):
+            dropped[bad] = reason
         else:
-            good = next(iter(fixes))
-            rivals = {rival for i in range(len(bad)) for rival in shapes.get(
-                (bad[:i], bad[i + 1:]), ()
-            )}
-            kinds = {kind for _, kind in options}
-            systematic = bad in trusted_options or any(kind.startswith("missing ") for kind in kinds)
-            unclear = not systematic and any(
-                score(rival) * 2 >= score(good) for rival in rivals - {good}
-            )
-            wrong[bad] = "" if unclear else good
-        classes[bad] = sorted({kind for _, kind in options})
-    for bad, phrases in joined_candidates.items():
-        options = {phrase for phrase in phrases if all(word in known or word == "و" for word in phrase.split())}
-        if bad not in accepted and len(options) == 1:
-            spaced = next(iter(options))
-            if bad in wrong and wrong[bad] != spaced:
-                wrong[bad] = ""
-            else:
-                wrong[bad] = spaced
-            classes.setdefault(bad, []).append("closed compound")
+            wrong[bad] = good
 
-    for bad, fixes in residual.items():
-        if bad not in accepted and not possible_compound(bad):
-            if bad in wrong and wrong[bad] not in fixes:
-                fixes.add(wrong[bad])
-            wrong[bad] = next(iter(fixes)) if len(fixes) == 1 else ""
-            classes.setdefault(bad, []).append("middle ه word list")
+    for bad, good in restored_stems.items():
+        if bad not in wrong and classify(bad, good) == "spelling" and uni.get(good, EMPTY)[0] >= 20:
+            wrong[bad] = good
 
-    wrong.pop(DEMO_GOOD, None)
-    if wrong.get(DEMO_BAD) != DEMO_GOOD:
-        wrong[DEMO_BAD] = DEMO_GOOD
-        classes[DEMO_BAD] = ["font name exception"]
-
-    def expected(bad):
-        estimates = [(max(count(good)[1], count(good)[0]) * rates[kind], -SLIP_ORDER[kind])
-                     for good, kind in proposed.get(bad, ()) if kind in SLIP_ORDER]
-        rate, rank = max(estimates, default=(0, 0))
-        return -rate, -rank, bad
-
-    # Preserve the independently reviewed heh fallback and font-name fixture.
-    selected = {w for w in wrong if "middle ه word list" in classes[w]}
-    selected.add(DEMO_BAD)
-    observed = {w for w in wrong.keys() - selected if count(w)[1]}
-    selected.update(sorted(observed, key=lambda w: (-count(w)[1], w))[:max(0, max_wrong - len(selected))])
-    unseen = {w for w in wrong.keys() - selected - observed
-              if SLIP_ORDER.keys() & set(classes[w])}
-    selected.update(sorted(unseen, key=expected)[:max(0, max_wrong - len(selected))])
-    wrong = {w: wrong[w] for w in selected}
-
-    next_join, prev_join = defaultdict(list), defaultdict(list)
-    for phrase, (wiki, web, domains) in pairs.items():
-        left, space, right = phrase.partition(" ")
-        if not space or not (WORD.fullmatch(left) and WORD.fullmatch(right)):
+    # Consider new rules only with an attested correction in edited text.
+    additions = {}
+    for good, (wiki, web, _) in uni.items():
+        if wiki < 80 or web < 50 or not WORD.fullmatch(good):
             continue
-        joined = left + right
-        jw, jv, jd = count(joined)
-        if (joined not in known or wiki + web < 4 or domains < 2
-                or jw < max(30, wiki * 30) or jv < max(140, web * 35) or jd < 10):
-            continue
-        # The sequence needs evidence as a productive attachment and has to
-        # prefer this join over a legitimate independent-word construction.
-        if left in PREFIXES and len(right) >= 2 and left in ("دە", "ئە", "نا", "نە"):
-            next_join[left].append(right)
-        if right in ENDINGS and len(left) >= 3:
-            prev_join[right].append(left)
-    for joined in known & accepted_vocabulary:
-        if not joined.startswith("دە") or not 4 <= len(joined) <= 6:
-            continue
-        rest = joined[2:]
-        wiki, web, domains = count(joined)
-        sw, sv, _ = pairs.get("دە " + rest, EMPTY)
-        if wiki >= max(10, 30 * sw) and web >= max(800, 35 * sv) and domains >= 100:
-            if any("po:verb" in row.split() for row in engine.analyses(joined)) and count(rest)[1] * 2 < web:
-                next_join["دە"].append(rest)
+        variants = []
+        if "بوو" in good:
+            variants.append((good.replace("بوو", "بو", 1), "double waw"))
+        if re.search(r"ییە(?:کە|کان|کی|وە)?$", good):
+            variants.append((re.sub(r"یی(?=ە(?:کە|کان|کی|وە)?$)", "ی", good), "linker"))
+        for bad, kind in variants:
+            bw, bv, _ = uni.get(bad, EMPTY)
+            if (bad not in release["wrong"] and bad not in reviewed_forms and bad not in families
+                    and bv >= 8 and bw * 300 <= wiki and bv * 10 <= web):
+                additions.setdefault(bad, set()).add((good, kind))
 
-    near, near_evidence = [], []
-    for direction, bad, good, neighbors in REVIEWED_NEIGHBORS:
-        for neighbor in neighbors:
-            before = direction == "before"
-            corrected = pairs.get(f"{neighbor} {good}" if before else f"{good} {neighbor}", EMPTY)
-            mistaken = pairs.get(f"{neighbor} {bad}" if before else f"{bad} {neighbor}", EMPTY)
-            if (corrected[0] >= 6 or corrected[1] >= 200) and corrected[1] >= 25 and corrected[2] >= 15 and (
-                mistaken[0] * 12 <= corrected[0] and mistaken[1] * 12 <= corrected[1]
-            ):
-                row = [direction, neighbor, bad, good]
-                near.append(row)
-                near_evidence.append([row, mistaken, corrected])
-    out = {
-        "codes": CODES,
-        "code_seqs": [[SEQ, "ە"]],
-        "code_finals": {"ه": final_rules},
-        "code_mids": {"ه": mid_rules},
-        "wrong": dict(sorted(wrong.items())),
-        "near": sorted(near),
-        "join_next": {word: sorted(set(neighbors)) for word, neighbors in sorted(next_join.items())},
-        "join_prev": {word: sorted(set(neighbors)) for word, neighbors in sorted(prev_join.items())},
-    }
+    accepted = engine.check(set(additions))
+    added = {}
+    for bad, options in additions.items():
+        targets = {good for good, _ in options}
+        if bad not in accepted and len(targets) == 1:
+            added[bad] = next(iter(targets))
+    wrong.update(added)
+    # A heh correction may expose a spacing rule. Carry both changes through
+    # when the follow-up only splits the same letters or changes spelling.
+    def clean_target(bad, good):
+        allow_spelling = (classify(bad, good) == "spacing"
+                          or bad.replace("ه", "ە") == good.replace("ه", "ە"))
+        result = []
+        agenda = good.split()[::-1]
+        visited = {bad}
+        while agenda:
+            word = agenda.pop()
+            if spelling_key(word) != word:
+                return None
+            if word not in wrong:
+                result.append(word)
+                continue
+            fix = wrong[word]
+            spacing_only = fix.replace(" ", "") == word
+            if (not fix or not allow_spelling or word in visited
+                    or not (spacing_only or classify(word, fix) == "spelling")):
+                return None
+            visited.add(word)
+            agenda.extend(fix.split()[::-1])
+        return " ".join(result)
+
+    clean = {}
+    for bad, good in wrong.items():
+        target = clean_target(bad, good) if good else good
+        if target is None:
+            dropped[bad] = f"Correction would still be marked at {good}"
+        else:
+            clean[bad] = target
+    wrong = clean
+
+    middle["not_words"] = sorted(middle_words)
+    final["not_words"] = sorted(final_words)
+
+    # Select only the verb attachments reviewed for a numeral reading.
+    joins = {}
+    for prefix, tails in reviewed.get("join_next", {}).items():
+        approved = [tail for tail in tails if prefix + tail not in wrong
+                    and spelling_key(tail) == tail and tail not in wrong
+                    and spelling_key(prefix + tail) == prefix + tail]
+        if approved:
+            joins[prefix] = approved
+    near = [row for row in reviewed.get("near", ())
+            if all(word not in wrong and spelling_key(word) == word for word in (row[1], row[3]))]
+
+    cost = {}
+    for word in (middle_words - set(release["code_mids"]["ه"]["not_words"])) & uni.keys():
+        if word in release["wrong"] and word in wrong:
+            continue
+        variants = []
+        for i in heh_positions(word, middle["contexts"]):
+            candidate = word[:i] + "ە" + word[i + 1:]
+            if uni.get(candidate, EMPTY)[0] >= max(20, 8 * uni[word][0]):
+                variants.append(candidate)
+        if len(variants) == 1:
+            cost[word] = [variants[0], uni[word][1]]
+
+    compact_heh_exceptions(final, middle)
+    result = {**release, "code_finals": {"ه": final}, "code_mids": {"ه": middle},
+              "wrong": dict(sorted(wrong.items())), "near": near, "join_next": joins, "join_prev": {}}
+    normalize_reh(result, uni, roots)
+    flat_stats = add_flat_spellings(result, uni, reviewed,
+                                    reviewed_forms.keys() | families.keys(), engine, spelling_key)
+    regional_stats = add_regional_spellings(result, uni, reviewed,
+                                            reviewed_forms.keys() | families.keys(), spelling_key, engine)
+    add_everyday_spellings(result, counts, reviewed, reviewed_forms.keys() | families.keys(), spelling_key, engine)
+    wrong = result["wrong"]
     diagnostics = {
-        "observed_pool": len(observed),
-        "observed_selected": len(selected & observed),
-        "trusted_pool": [len(trusted), sum(count(w)[1] for w in trusted)],
-        "trusted_selected": [len(selected & trusted.keys()), sum(count(w)[1] for w in selected & trusted.keys())],
-        "support": dict(sorted(support.items())),
-        "slip_rates": {k: [slip_tokens[k], opportunities[k], rates[k]] for k in RANKED_SLIPS},
-        "near_evidence": near_evidence,
-        "affix_overrides": {w: [wrong[w], count(w), count(wrong[w])]
-                            for w in sorted(selected & affix_overrides) if wrong[w]},
-        "wrong_classes": {word: classes[word] for word in sorted(wrong)},
-        **heh_details,
+        "dropped": {word: dropped.get(word, "Ambiguous real heh spelling")
+                    for word in sorted(release["wrong"].keys() - wrong.keys())},
+        "added": {word: wrong[word] for word in sorted(wrong.keys() - release["wrong"].keys())},
+        "heh_stems": sorted(heh_stems),
+        "heh_training_cost": dict(sorted(cost.items())),
+        "flat_spellings": flat_stats,
+        "regional_spellings": regional_stats,
     }
-    return out, diagnostics
+    return result, diagnostics
 
 
 def main():
@@ -838,18 +953,16 @@ def main():
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--hunspell", type=Path, help="path to the Hunspell shared library")
     parser.add_argument("--diagnostics", type=Path)
-    parser.add_argument("--max-wrong", type=int, default=50000)
     args = parser.parse_args()
     engine = HunspellBatch(args.hunspell, DICTIONARY, args.cache)
     try:
-        rules, diagnostics = build(read_json(args.counts), DICTIONARY, ARABIC, engine, args.max_wrong)
+        rules, diagnostics = build(read_json(args.counts), released_rules(), engine)
     finally:
         engine.close()
     write_json(args.output, rules)
     if args.diagnostics:
         write_json(args.diagnostics, diagnostics)
-    print({key: len(value) for key, value in rules.items()})
-    print("final-h exemptions", len(rules["code_finals"]["ه"]["not_words"]))
+    print({key: len(value) if isinstance(value, (dict, list)) else value for key, value in rules.items()})
 
 
 if __name__ == "__main__":

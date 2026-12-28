@@ -94,8 +94,11 @@ if [ "$mode" != check ]; then
 inputs/ar.dic 2a3e5367f61c1583734db9d66734f5603e6be5c2d227cf5c5cd7e4ca586e34fe $raw/LibreOffice/dictionaries/951bb429a4d846699b02e7adb4fc6fca128c6bae/ar/ar.dic
 inputs/ckb-Arab.aff c97a85221414ca3910607b3c0622ad2c3709a7fceee630abeb4f2320e98bf820 $kurdish/ckb/ckb-Arab.aff
 inputs/ckb-Arab.dic 7120832507bbf2730525348a331a3245bf867f5d3db5ecbdd430b4c1120d47be $kurdish/ckb/ckb-Arab.dic
+inputs/ckb-titles.gz 60bf03023697aeb8801ecc8e11404398cea0f81a0d11dc1b17e6c5f4112369e5 https://dumps.wikimedia.org/ckbwiki/20261201/ckbwiki-20261201-all-titles-in-ns0.gz
 inputs/kmr-Latn.aff cbb36a8d58182c24114316cdb74014ce15610cda76bd64239486e41b822ae87c $kurdish/kmr/kmr-Latn.aff
 inputs/kmr-Latn.dic 5ddce75891052a63885ebba3183756aece9835b18580bc1edcdfdb87d9192b5e $kurdish/kmr/kmr-Latn.dic
+inputs/kuwiktionary-20261201.xml.bz2 4aca232327932335d9ef75a035a786b41162e0a1e5d903f18408fd9b556ac131 https://dumps.wikimedia.org/kuwiktionary/20261201/kuwiktionary-20261201-pages-articles.xml.bz2
+inputs/kuwiki-20261201-titles.gz 6b727a78eb10433f481cfae0e93f962b76cbc9fa45515adf9265d34f3bceb30a https://dumps.wikimedia.org/kuwiki/20261201/kuwiki-20261201-all-titles-in-ns0.gz
 inputs/hazm-words.dat e9e212a774beb05c1bfe2fe7646d068e11e093f78696fc23fbbc2baa2b795fe1 $raw/mallahyari/ghalatyab/20f0d1b21e13550c4fcc50421e57e7f2d44af1f1/sources/hazm-words.dat
 inputs/de_50k.txt d9e50546fd7e8b6fe6542a2b33c51d1331092b2a3916ec09f80d97856068705b $frequency/de/de_50k.txt
 inputs/en_50k.txt 5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458 $frequency/en/en_50k.txt

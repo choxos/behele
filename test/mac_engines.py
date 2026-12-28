@@ -5,6 +5,7 @@ Compile test/mac_engines.swift with swiftc and pass that executable here.
 import argparse
 import json
 import subprocess
+import unicodedata
 from pathlib import Path
 
 from test_rules import CASES, FAMILIES, HERE, LINES, MARKS, PROOF_GLYPHS, SOURCE, load, product, shape
@@ -53,6 +54,35 @@ def check(text, lang, font, current, original):
             yield f"CoreText color pixels disagree with {prefix} glyphs"
 
 
+def composition_checks(executable, directory):
+    """Exercise code points CoreText used to send to fallback fonts."""
+    probes = ["bas\u0326", "pe\u0302k te", "ḧeşir"]
+    texts = [form for text in probes for form in (text, unicodedata.normalize("NFC", text))]
+    paths = [directory / f"{product('kmr', notes)}.ttf" for notes in (False, True)]
+    inputs = [{"path": str(path.resolve()), "lang": "kmr", "texts": texts} for path in paths]
+    process = subprocess.run([str(executable.resolve())], input=json.dumps(inputs),
+                             capture_output=True, text=True, check=True)
+    failures = 0
+    for path, outputs in zip(paths, json.loads(process.stdout), strict=True):
+        font = load(path)
+        for text, actual, composed in zip(probes, outputs[::2], outputs[1::2], strict=True):
+            glyphs = actual["glyphs"]
+            expected = sorted(hb_marks(font, text, "kmr"))
+            scale = font.face.upem / 48
+            actual_marks = sorted((g["name"], round(g["x"] * scale), round(g["y"] * scale))
+                                  for g in glyphs if g["name"].startswith(MARKS))
+            def positions(layout):
+                return [{k: v for k, v in g.items() if k != "index"} for g in layout["glyphs"]]
+
+            has_expected_marks = bool(expected) == (text != "ḧeşir")
+            good = (has_expected_marks and actual_marks == expected and
+                    positions(actual) == positions(composed) and actual["width"] == composed["width"])
+            print(f"{path.stem} {text!r}: {'pass' if good else 'FAIL'} "
+                  f"CoreText {actual_marks}, HarfBuzz {expected}")
+            failures += not good
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
@@ -99,6 +129,7 @@ def main():
             path = Path(batch["path"])
             print(f"{path.parent.name}/{path.stem} ({batch['lang']}): "
                   f"{len(batch['texts']) - bad}/{len(batch['texts'])} agree")
+    failures += composition_checks(args.executable, args.fonts)
     return bool(failures)
 
 

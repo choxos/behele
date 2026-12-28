@@ -2,58 +2,125 @@
 
 ## Corpus and holdout
 
-The corpus scripts counted words, adjacent word pairs, and distinct web hosts in Sorani and Kurmanji Wikipedia and FineWeb-2. They stripped wiki markup, filtered web pages by script and language clues, and removed repeated short web lines. A hash of the document ID assigned documents to training or holdout before counting. The holdout samples contain up to 20,000 spans per language and source, drawn from sentences, headlines, and other fragments. Duplicate material can cross the split under different document IDs. Pages in other languages can pass the filters.
+Training counts came from Sorani and Kurmanji Wikipedia and FineWeb-2. The counter stripped wiki markup, filtered web pages by script and language clues, and removed repeated short web lines. A hash of the document ID assigned documents to training or holdout. Some duplicate text can cross that split under different IDs. Foreign text can pass the filters. The corpus totals in the [README](README.md#numbers) count training words by language and source.
 
-The training counts in the [README](README.md#numbers) come from the corpus count totals. The spelling evaluations used candidate slip occurrences and samples of marks in held-out text. A language model made the judgments about whether sampled marks were right, false, or unclear. Native speakers did not make those judgments. The table gives estimates from sampled marks. The target was at most one false mark per 1,000 words.
+A language model judged the spelling samples. Native speakers did not validate those judgments. The rounds used different samples, rule snapshots, and measures. Do not compare or add results across rounds. Comparisons within a round used the same sample.
 
-| Rules evaluated | Wikipedia false marks per 1,000 words | FineWeb-2 false marks per 1,000 words |
-| --- | ---: | ---: |
-| Sorani, after the middle-`ه` work | 0.35 | 1.15 |
-| Kurmanji, after the spacing and first neighbor changes | 0.280 | 0.157 |
-| Kurmanji, after adding more whole-word rules | 0.258 | 0.071 |
+## Kurmanji
 
-Counting every unclear judgment as false brings the Wikipedia estimates to 0.61 for Sorani and 0.924 for the later Kurmanji whole-word evaluation. Sorani missed the target on FineWeb-2 even before counting unclear marks as false. The subsequent Kurmanji neighbor update produced 29 new marks in the held-out samples. The judgments were 28 right, one unclear, and none clearly false.
+### Rules with ambiguous readings removed
 
-## How many errors were found
+The held out test used training derived slip candidates. Some candidates had more than one valid reading. The model judged 200 marks per source in context.
 
-| Held-out benchmark | Earlier rules | Revised rules |
-| --- | ---: | ---: |
-| Sorani eligible slips in web text | 14.4% (258/1,788) | 87.4% (1,563/1,788) |
-| Kurmanji regular slip candidates in web text | 71.1% (330/464) | 72.8% (338/464) |
-| Kurmanji regular slip candidates in Wikipedia | 67.1% (288/429) | 72.0% (309/429) |
+| Source | Held out words | Candidates marked | Right / false / unclear in the sample | Estimated false marks per 1,000 words |
+| --- | ---: | ---: | ---: | ---: |
+| Wikipedia | 293,901 | 287/427 | 154 / 17 / 29 | 0.176 |
+| FineWeb-2 | 336,782 | 324/458 | 165 / 12 / 23 | 0.135 |
 
-The Sorani benchmark uses slips eligible under the training counts and dictionary checks. The Kurmanji benchmark uses regular slip candidates generated from training vocabulary. Both measure coverage of those candidate groups. They do not estimate recall on arbitrary spelling mistakes.
+### Restored rules and lowercase contexts
 
-The [AsoSoft Amani and NeteweNet sets](https://github.com/AsoSoft/Central-Kurdish-Spelling-dataset) were measured after the Sorani rules were frozen. Amani was partly inspected during development and is not a blind test. NeteweNet stayed unseen during rule development. An exact fix matches the dataset's supplied correction.
+On a separate held out sample, the model judged every newly added mark. The slip denominators again came from training derived candidates.
 
-| AsoSoft set | Errors marked | Exact fixes among errors | Correct words marked |
+| Source | Held out words | Candidates marked | Right / false / unclear new marks |
 | --- | ---: | ---: | ---: |
-| Amani | 99/360 (27.5%) | 86/360 | 0/1 |
-| NeteweNet | 33/546 (6.0%) | 25/546 | 5/848 |
+| Wikipedia | 290,224 | 170/296 | 9 / 0 / 0 |
+| FineWeb-2 | 332,982 | 219/342 | 6 / 0 / 1 |
 
-Both sets show low recall, especially NeteweNet. The single correct Amani item gives little evidence about false marks. NeteweNet includes many words typed together, which the rules often miss.
+Counting the unclear web mark as false gives 0.003 **new** false marks per 1,000 web words in this round. The sample had few opportunities to exercise the added contexts.
 
-## Font, fixer, and web checks
+## Sorani
 
-| Check | Result |
+### Initial reh and zero-width non-joiners
+
+This round measured new fixer mark positions against the preceding rule snapshot. The model judged 100 sampled marks per source. Initial reh in Sorani counted as a valid mark under the spelling policy, including in names and loans.
+
+| Source | Held out rows | Words | New mark positions | New marks per 1,000 words | Estimated new false marks per 1,000 words |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wikipedia | 20,900 | 331,692 | 815 | 2.46 | 0 observed in the sample |
+| FineWeb-2 | 19,100 | 335,634 | 4,525 | 13.48 | 0.68 |
+
+After tightening the language guard, five sampled false marks remained, all in Badini. A separate check of nine clear Arabic or Persian excerpts found one remaining new mark in a Persian passage.
+
+### Everyday words with missing letter marks
+
+A fresh held out sample contained 200 likely slips and 100 controls. The model judged 145 clear slips, 137 valid readings, and 18 unclear cases. The fixer detected and exactly corrected 87 of the 145 clear slips. This is recall in the selected sample.
+
+A separate check judged 300 of the newly added marks. There were 296 right, three false, and one unclear. Wikipedia contributed 84 sampled marks out of 324 new marks in 300,346 words. None of those 84 were clearly false. FineWeb-2 contributed 216 sampled marks out of 742 new marks in 224,892 words. Three were false, for an estimated 0.046 new false marks per 1,000 web words. All three definite false marks were in Badini.
+
+### Regional spellings and detached syllables
+
+This round used public comments, kept local. The held out set had 3,640 rows and 57,055 word tokens. The model judged 664 contextual candidates and identified 403 clear slips. The fixer corrected 289 of them. A mark elsewhere in the sentence did not count as a correction.
+
+| Class | Clear slips | Exact corrections |
+| --- | ---: | ---: |
+| Syllable spaces | 56 | 22 |
+| Missing letter marks and doubled waw | 104 | 92 |
+| Missing ە | 71 | 59 |
+| ة | 48 | 12 |
+| ؤ, ئ, and Arabic letter codes | 78 | 68 |
+| Initial alef | 13 | 5 |
+| Words typed together | 33 | 31 |
+| Total | 403 | 289 |
+
+Initial alef remains weak at **5 of 13** exact corrections. Five additional initial alef slips received underlines without automatic fixes.
+
+Mixed language text also remains weak. This round estimated **4.85 false marks per 1,000 words** in public comments, kept local. The final fixer emitted 6,808 mark events across the 57,055 word tokens. Of the 200 sampled events, 197 remained under the final rules. The model judged eight of those 197 clearly false.
+
+### Context and remaining gaps
+
+The next round drew 150 candidates from held out FineWeb-2 and 150 from public comments, kept local. The model judged 176 clear slips and the fixer exactly corrected 127. The comparison treated Arabic and Kurdish character code equivalents alike.
+
+| Source and feature | Clear slips | Exact corrections |
+| --- | ---: | ---: |
+| FineWeb-2, missing letter marks | 47 | 39 |
+| Public comments, kept local, missing letter marks | 46 | 36 |
+| FineWeb-2, contextual بو | 27 | 14 |
+| Public comments, kept local, contextual بو | 24 | 6 |
+| FineWeb-2, بون family | 15 | 15 |
+| Public comments, kept local, بون family | 15 | 15 |
+| Both sources, regional verbs | 2 | 2 |
+| Total | 176 | 127 |
+
+Contextual بو remains a gap at **20 of 51** exact corrections in this sample. A separate check of 48 previously judged clear ة slips yielded 34 complete corrections.
+
+The model judged new marks separately. Of 167 sampled FineWeb-2 marks, six were false and five unclear. On 331,119 held out web words this gave an estimated 0.019 new false marks per 1,000 words, or 0.034 counting unclear marks as false. Of 133 sampled marks from public comments, kept local, four were false and three unclear.
+
+The small foreign language panel used public comments, kept local. In 123 Persian words, both engines marked two. In 859 Arabic words, the fixer marked 18 and the font 19. These are counted marks on the panel, with contextual language judgments from the same evaluation. Longer untagged passages and mixed writing still produce errors. Badini in Arabic script is outside coverage. Hewrami has no separate corpus estimate.
+
+## Frozen font and fixer checks
+
+These checks were automated. They measure rendering, matching, or application behavior. They do not establish that a suggested spelling is right.
+
+| Check | Frozen build result |
 | --- | --- |
-| Shared spelling fixtures against Regular TTF in HarfBuzz | Sorani 202/202, Kurmanji 180/180 |
-| Same fixtures in the JavaScript fixer | Sorani 202/202, Kurmanji 180/180 |
-| HarfBuzz comparison of Regular and Notes against Vazirmatn | Exact shaping after removing proofing glyphs on 51,041 Sorani and 133,558 Kurmanji rule texts |
-| Fresh font and demo build | All eight font files, the demo font copies, and the generated rule bundles matched the checkout byte for byte |
-| OpenType Sanitizer on an earlier build | All eight font files passed |
-| HarfBuzz and CoreText on frozen rule and fixture snapshots | Agreed on 480 production layouts and 214 focused layouts |
-| HarfBuzz and browser fixer on the web comparison snapshot | Agreed on all 184,839 rule probes |
-| Held-out spans on that web comparison snapshot | Agreed on 3,997/4,000 Sorani and 4,000/4,000 Kurmanji spans. All three Sorani disagreements involved legacy Arabic Presentation Forms. |
-| Current font and fixer using the sample drawn by `test/agree.py` | No disagreements on 51,050 Sorani and 133,558 Kurmanji rule probes, or on 4,000 held-out spans per language. |
+| Regular HarfBuzz shaping on shared fixtures | Sorani 456/456. Kurmanji 311/311. |
+| Font and fixer agreement on rule text outside protected spans | Sorani 53,063/53,063. Kurmanji 130,775/130,775. |
+| Font and fixer agreement on held out text outside protected spans | Five disagreements in 39,778 Sorani rows. Zero in 39,791 Kurmanji rows. |
+| Sorani Regular and Notes shaping parity | 53,045 rule texts matched after proofing glyphs were removed. |
+| HarfBuzz and CoreText | Agreed on 480 sampled layout checks. |
+| OpenType Sanitizer | All eight TTF and WOFF2 files passed. |
 
-The shaping tests check mark color and compare glyphs, positions, and advances with Vazirmatn. The Notes tests also check green letters and bows on targeted examples. Font and fixer agreement measures whether both respond to the same text. It does not judge the spelling.
+All five Sorani disagreements were font marks without matching fixer marks. Most involved Arabic passages. One involved mixed ta marbuta and Arabic character codes. The same held out sample also contained font marks inside fixer-protected spans in 147 Sorani rows and two Kurmanji rows. A second fixer application changed no text in the agreement check. The chain scan found one inherited inactive rule whose stored correction would need another edit if applied.
 
-The web review used Chromium screenshots at 360 and 1,440 pixels in light and dark themes. The reviewed HTML and fixer JavaScript were 44,495 bytes combined. A later local measurement of [docs/index.html](docs/index.html) and [docs/fix.js](docs/fix.js) totaled 46,997 bytes before compression, with fonts and rules downloaded separately. The local demo loaded its fonts, fixed text, and undid the fix in both languages at both widths in light and dark themes. The README's stylesheet and redraw handler were also checked locally in Chromium by editing marked `کهس` to `کەس` and back. The red line disappeared and returned.
+A line break can hide a mark that depends on a neighboring word. On Apple systems, the fixer can correct dates such as سالی ٢٠٢٤ even when the font leaves the word unmarked. Notes can crowd the next line when line spacing is tight. Windows, DirectWrite, and Microsoft Word are untested.
 
-## Known limits
+## Version 1.100 checks
 
-- A mark is lost where a line break separates a word from the neighbor that decides the rule. In Chromium plain text, `te` was underlined beside `bikaranîn` on a single line and lost its underline when the words wrapped at a width of 110 pixels.
-- HarfBuzz and CoreText differed on the doubled diacritic in `ş̦`. Notes hints can crowd the next line when line spacing is tight.
-- DirectWrite, Microsoft Word, and Windows were not tested.
-- Badini in Arabic script is outside the coverage. Names, foreign words, and text mixing languages can still be marked incorrectly.
+These automated checks used the integrated generators, fixer, and font binaries. Both generators reproduced the rule files byte for byte.
+
+| Measure | Sorani | Kurmanji |
+| --- | ---: | ---: |
+| Whole word rules | 49,813 | 43,502 |
+| Neighbor rules | 2,406 | 96 |
+| Regular WOFF2 bytes | 654,516 | 347,244 |
+| Notes WOFF2 bytes | 790,664 | 440,072 |
+| Shared fixer cases passed | 520/520 | 326/326 |
+| Regular shaping checks passed | 619/619 | 326/326 |
+
+The Sorani whole word comparison counted 28,309 Wikipedia training uses and 1,501,574 web training uses. A separate Wikipedia training scan counted 539 additional occurrences of سالی followed by a number, including parenthesized numbers. The resulting Wikipedia count was 28,848, down 0.38 percent from 28,959. Web whole word coverage alone was down 0.59 percent from 1,510,424.
+
+The fixer passed all 34 second review probes and left every must-stay probe unchanged. After کێ, چی, کوێ, and ئەوە, listed pronouns select بۆ, and punctuation, text ends, and listed clause cues select بوو. With other followers, کێ selects بوو, while چی, کوێ, and ئەوە get an underline without a suggestion. The Sorani fonts and fixer passed all 96 focused checks for these contexts.
+
+Before the latest بو revision, HarfBuzz and the fixer agreed on all 54,408 Sorani and 130,796 Kurmanji rule texts. After excluding reviewed rows, that pass recorded 27 disagreements in 39,569 Sorani rows and zero in 39,586 Kurmanji rows outside protected spans. Separately, 147 Sorani rows and two Kurmanji rows contained font marks inside protected spans. A second fixer application left every result unchanged in that pass.
+
+All four rebuilt Sorani files passed OpenType Sanitizer, and Notes shaping and hint spacing passed on 55,315 Sorani rule texts. The unchanged Kurmanji fonts passed sanitization and 130,796 Notes checks in the preceding pass. HarfBuzz and CoreText agreed on 474 of 480 sampled layouts in that pass. The disagreements involved a mixed emoji and join control fixture and a date with parenthesized digits.

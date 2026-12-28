@@ -27,6 +27,7 @@ def main():
         (DOCS / f"rules-{lang}.js").write_text(bundle, encoding="utf-8")
     for font in fonts:
         shutil.copyfile(font, DOCS / font.name)
+    shutil.copyfile(ROOT / "examples/fix.js", DOCS / "fix.js")
 
 
 if __name__ == "__main__":

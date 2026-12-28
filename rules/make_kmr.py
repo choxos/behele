@@ -9,6 +9,7 @@ in data/. Capitalized and lowercase lookups use the original affix rules.
 """
 
 import argparse
+import bz2
 import ctypes
 import hashlib
 import itertools
@@ -17,6 +18,7 @@ import math
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
+from unicodedata import normalize
 
 from hunspell_library import load_hunspell
 
@@ -40,6 +42,11 @@ NEIGHBOR = {
     for row in KEY_ROWS for i, char in enumerate(row)
 }
 ZERO = (0, 0, 0)
+WIKTIONARY = INPUTS / "kuwiktionary-20261201.xml.bz2"
+TURKISH_CASE = str.maketrans({"İ": "i"})
+HAWAR_FOLD = str.maketrans(PLAIN)
+NOMINAL_ENDINGS = ("a", "ê", "e", "ên", "an", "ya", "ye", "yê", "yên", "yan", "ek", "eke", "ekê", "ekî", "î")
+PERSON_ENDINGS = ("im", "î", "e", "in")
 
 
 def write_json(path, obj):
@@ -158,6 +165,98 @@ def changes(word, table, limit=1):
             for i in chosen:
                 letters[i] = table[letters[i]]
             yield "".join(letters)
+
+
+def lexical_inventory():
+    """Read Kurdish lexical entries for rare consonant collisions."""
+    with WIKTIONARY.open("rb") as stream:
+        signature = hashlib.file_digest(stream, "sha256").hexdigest()
+    cache = DATA / "kmr-wiktionary-lexical.json"
+    entries = set()
+    if cache.exists():
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        if saved["sha256"] == signature:
+            entries.update(saved["entries"])
+    if not entries:
+        title = None
+        with bz2.open(WIKTIONARY) as stream:
+            for line in stream:
+                if line.startswith(b"    <title>"):
+                    text = line.strip()[7:-8].decode("utf-8")
+                    title = lexical_form(text) if text.isalpha() else None
+                elif title and (b"{{ziman|ku}}" in line or b"{{ziman|kmr}}" in line):
+                    if b"==" in line:
+                        entries.add(title)
+                        title = None
+        write_json(cache, {"sha256": signature, "entries": sorted(entries)})
+    return entries
+
+
+def lexical_form(text):
+    return normalize("NFC", text.translate(TURKISH_CASE).lower())
+
+
+def rare_consonant_collision(word, fix, uni, lexical, real):
+    """Check the narrow tail of ambiguous mechanical edits."""
+    if not fix or " " in fix or sum(uni.get(word, ZERO)[:2]) >= 5:
+        return None
+    vowels = str.maketrans("", "", "aeêiîouûıüö")
+    if word.translate(HAWAR_FOLD).translate(vowels) == fix.translate(HAWAR_FOLD).translate(vowels):
+        return None
+    for ending in NOMINAL_ENDINGS:
+        if not word.endswith(ending) or not fix.endswith(ending):
+            continue
+        stem, intended = word[:-len(ending)], fix[:-len(ending)]
+        if len(stem) < 3:
+            continue
+        alternatives = {stem}
+        for i in range(len(stem) + 1):
+            alternatives.update(stem[:i] + c + stem[i:] for c in "bcçdfghjklmnpqrsştvwxyz")
+            if i < len(stem) and stem[i] not in "aeêiîouû":
+                alternatives.add(stem[:i] + stem[i+1:])
+                alternatives.update(stem[:i] + c + stem[i+1:] for c in "bcçdfghjklmnpqrsştvwxyz")
+        plausible = {
+            item for item in alternatives & lexical
+            if item.translate(HAWAR_FOLD) != intended.translate(HAWAR_FOLD)
+            and (item == stem or item + ending in real or sum(uni.get(item + ending, ZERO)[:2]) >= 3)
+        }
+        if plausible:
+            return max(plausible, key=lambda item: (sum(uni.get(item, ZERO)[:2]), item))
+    return None
+
+
+def subtract_collisions(wrong, uni, lexical, real, decisions):
+    reviewed_words = decisions["protected_words"]
+    stems = decisions["protected_stems"]
+    names = decisions["protected_names"]
+    families = {**stems, **names}
+    restored = {
+        word: decision["fix"]
+        for word, decision in decisions.get("reviewed_restorations", {}).items()
+        if decision["mistakes"] == decision["passages"] == 10
+    }
+    verb_forms = {
+        prefix + stem + ending: reason
+        for stem, reason in decisions["variant_present_stems"].items()
+        for prefix in ("", "di", "na", "ne", "bi", "b") for ending in PERSON_ENDINGS
+    }
+    dropped = {}
+    for word, fix in wrong.items():
+        if word in restored and restored[word] == fix:
+            continue
+        reason = reviewed_words.get(word) or families.get(word) or verb_forms.get(word)
+        if not reason:
+            for ending in NOMINAL_ENDINGS:
+                if word.endswith(ending) and (stem := word[:-len(ending)]) in families:
+                    reason = f"{stem}: {families[stem]}"
+                    break
+        if not reason:
+            alternate = rare_consonant_collision(word, fix, uni, lexical, real)
+            if alternate:
+                reason = f"Rare consonant edit near real stem {alternate}"
+        if reason:
+            dropped[word] = reason
+    return {word: fix for word, fix in wrong.items() if word not in dropped}, dropped
 
 
 def spelling_candidates(uni, foreign):
@@ -492,6 +591,39 @@ def collision_neighbors(pairs, wrong, near, reviewed):
     return [list(key) + [next(iter(fixes))] for key, fixes in sorted(grouped.items()) if len(fixes) == 1]
 
 
+def remove_chains(wrong, near, joins, codes):
+    contextual = set()
+    for side, neighbor, variant, *_ in near:
+        contextual.add((neighbor, variant) if side == "before" else (variant, neighbor))
+    contextual.update((prefix, word) for prefix, words in joins.items() for word in words)
+
+    def clean(text):
+        words = text.split()
+        return (
+            all(word not in wrong for word in words)
+            and not any(char in codes for char in text)
+            and not any(pair in contextual for pair in zip(words, words[1:]))
+        )
+
+    def terminal(fix):
+        seen = set()
+        while fix in wrong and fix not in seen and (following := wrong[fix]):
+            if fix.translate(HAWAR_FOLD) != following.replace(" ", "").translate(HAWAR_FOLD):
+                break
+            seen.add(fix)
+            fix = following
+        return fix
+
+    return (
+        {word: final for word, fix in wrong.items() if clean(final := terminal(fix))},
+        [row for row in near if clean(
+            f"{row[1]} {row[3]}" if row[0] == "before" else f"{row[3]} {row[1]}"
+        )],
+        {prefix: kept for prefix, words in joins.items()
+         if (kept := [word for word in words if clean(prefix + word)])},
+    )
+
+
 def code_rules(raw, uni, known):
     codes = {}
     for variant, canonical in LOOKALIKES.items():
@@ -504,7 +636,7 @@ def code_rules(raw, uni, known):
     return codes
 
 
-def make(counts_path, output, foreign_dir, library_path, cache, reviewed_path):
+def make(counts_path, output, foreign_dir, library_path, cache, reviewed_path, dropped_path=None):
     hunspell = load_hunspell(library_path)
     counts = json.loads(counts_path.read_text(encoding="utf-8"))
     uni, pairs = counts["uni"], counts["pairs"]
@@ -556,15 +688,47 @@ def make(counts_path, output, foreign_dir, library_path, cache, reviewed_path):
         flattening = {word: fix for word, fix in flattening.items() if word not in accepted}
     print("Added trusted flattenings:", len(flattening))
     wrong.update(flattening)
-    # The font's own name is the one requested fixed entry.
+    # Reconstruct the released inventory before applying the reviewed subtractions.
     wrong.pop("bêhele", None)
     wrong["behele"] = "bêhele"
+    released = wrong
+    wrong, dropped = subtract_collisions(released, uni, lexical_inventory(), real, decisions)
+    for stem, target in decisions["standard_verb_stems"].items():
+        for prefix in ("di", "na"):
+            for ending in PERSON_ENDINGS:
+                wrong[prefix + stem + ending] = prefix + target + ending
     near.extend(collision_neighbors(pairs, wrong, near, decisions["approved_collocations"]))
+
+    names = set(decisions["protected_names"])
+    joins = {
+        prefix: kept for prefix, words in joins.items()
+        if (kept := [word for word in words if not protected_name(word, names)])
+    }
+    approved = {tuple(row) for row in decisions["retained_neighbors"]}
+    lowercase = {tuple(row) for row in decisions.get("lowercase_neighbors", [])}
+    near = [
+        row + ["lowercase"] if tuple(row) in lowercase else row
+        for row in near
+        if tuple(row) in lowercase or (tuple(row) in approved and not protected_name(row[2], names))
+    ]
+    wrong, near, joins = remove_chains(wrong, near, joins, codes)
+    for word in released.keys() - wrong.keys() - dropped.keys():
+        dropped[word] = "Replacement triggers another rule"
+    old_web = sum(uni.get(word, ZERO)[1] for word in released)
+    retained_web = sum(uni.get(word, ZERO)[1] for word in wrong)
+    print(f"Released rules: {len(released):,}. Retained web uses: {retained_web:,}/{old_web:,}.")
+    if dropped_path:
+        ranked = sorted(dropped, key=lambda word: (-uni.get(word, ZERO)[1], word))
+        with dropped_path.open("w", encoding="utf-8") as stream:
+            print("word", "released_fix", "training_web", "reason", sep="\t", file=stream)
+            for word in ranked[:200]:
+                print(word, released[word], uni.get(word, ZERO)[1], dropped[word], sep="\t", file=stream)
     rules = {
         "codes": codes,
         # Vazirmatn lacks the combining circumflex glyph for dotless ı + U+0302.
         "code_seqs": [],
         "wrong": dict(sorted(wrong.items())),
+        "wrong_lowercase": sorted(set(decisions["lowercase_words"]) & wrong.keys()),
         "near": near,
         "join_next": joins,
         "join_prev": {},
@@ -582,5 +746,6 @@ if __name__ == "__main__":
     parser.add_argument("--hunspell", type=Path, help="path to the Hunspell shared library")
     parser.add_argument("--cache", type=Path, default=DATA / "kmr-hunspell-cache.json")
     parser.add_argument("--reviewed", type=Path, default=REVIEWED)
+    parser.add_argument("--dropped", type=Path, help="write the 200 highest-use removals and reasons")
     args = parser.parse_args()
-    make(args.counts, args.output, args.foreign, args.hunspell, args.cache, args.reviewed)
+    make(args.counts, args.output, args.foreign, args.hunspell, args.cache, args.reviewed, args.dropped)

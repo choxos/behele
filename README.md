@@ -1,6 +1,8 @@
 # بێهەڵە · Bêhele
 
-Bêhele means “without error.” These Kurdish proofreading fonts underline selected spelling and typing errors as you write. Bêhele Sorani is for Sorani in Arabic script. Bêhele Kurmanji is for Kurmanji in the Latin Hawar alphabet. Choose Regular for underlines or Notes for underlines and small green hints where a simple correction is available. The font only draws marks. Copying the text gives you what you typed.
+Bêhele is a free font that underlines Kurdish spelling mistakes as you type. The name means “without error.” Bêhele Sorani works with Arabic script. Bêhele Kurmanji works with the Latin Hawar alphabet. Regular underlines selected errors. Notes adds small green hints where a simple correction is available. The font draws marks and leaves the text unchanged.
+
+Common Sorani mistakes include زور خوش for زۆر خۆش, بەلام for بەڵام, and دەنوسم for دەنووسم. Bêhele also catches ر typed for ڕ at the start of a word, typing habits carried over from Persian, and detached prefixes. Sorani needs no zero-width non-joiner, so the fixer suggests removing it. Bêhele also flags Arabic character codes that look like Kurdish letters.
 
 [Try Bêhele on the web](https://choxos.github.io/behele/) · [Download fonts](fonts/) · [Test results](RESULTS.md)
 
@@ -8,17 +10,23 @@ Bêhele means “without error.” These Kurdish proofreading fonts underline se
 
 ## سۆرانی
 
-بێهەڵە فۆنتێکە بۆ ڕاستکردنەوەی نووسینی سۆرانی. هێڵی سوور هەڵەی نووسین نیشان دەدات. هێڵی شین نیشان دەدات کە پیتەکە لە ڕووکاردا دروستە، بەڵام کۆدەکەی هەڵەیە. لە جۆری Notes دا پیتی دروست بە سەوزی دەردەکەوێت و کەوانەی سەوز نیشان دەدات کە بۆشاییەکە دەبێت بسڕدرێتەوە. فۆنتەکە دەقەکەت ناگۆڕێت.
+بێهەڵە فۆنتێکە بۆ ڕاستکردنەوەی نووسینی سۆرانی. هێڵی سوور هەڵەی نووسین نیشان دەدات. هێڵی شین هەڵەی کۆدی پیت یان نیشانەیەکی نادیار نیشان دەدات. لە جۆری Notes دا پیتی دروست بە سەوزی دەردەکەوێت و کەوانەی سەوز نیشان دەدات کە بۆشاییەکە دەبێت بسڕدرێتەوە. فۆنتەکە دەقەکەت ناگۆڕێت.
 
 | دەینووسیت | نیشانە | ڕاستەکەی |
 | --- | --- | --- |
-| هەمو | هێڵی سوور لە ژێر وشەکە | هەموو |
-| کهس | هێڵی سوور لە ژێر ه | کەس |
-| كورد | هێڵی شین لە ژێر ك | کورد |
-| ئێمه | هێڵی شین لە ژێر ه | ئێمە |
-| ئه‌م | هێڵی شین لە ژێر ه | ئەم |
-| دە چم | هێڵی سوور لە ژێر دە | دەچم |
-| پێک دیت | هێڵی سوور لە ژێر دیت لە تەنیشت پێک | پێک دێت |
+| `زور خوش` | هێڵی سوور لە ژێر هەردوو وشەکە | `زۆر خۆش` |
+| `بەلام` | هێڵی سوور لە ژێر وشەکە | `بەڵام` |
+| `دەنوسم` | هێڵی سوور لە ژێر وشەکە | `دەنووسم` |
+| `رادیۆ` | هێڵی سوور لە ژێر ر | `ڕادیۆ` |
+| `انوسم` | هێڵی سوور لە ژێر وشەکە | `ئەنووسم` |
+| `هر بژی` | هێڵی سوور لە ژێر هر | `هەر بژی` |
+| `دە چم` | هێڵی سوور لە ژێر دە | `دەچم` |
+| `بێ‌لایەن` | هێڵی شین لە ژێر ێ | `بێلایەن` |
+| `كورد` | هێڵی شین لە ژێر ك | `کورد` |
+| `کهس` | هێڵی سوور لە ژێر ه | `کەس` |
+| `ئێمه` | هێڵی شین لە ژێر ه | `ئێمە` |
+
+Regional verbs with the prefix ئە are valid. The rules preserve that prefix. For example, `ئەنووسم` stays as typed. The last two rows show common uses of ه in place of ە. Genuine ه stays.
 
 فایلی TTF دابمەزرێنە و لە بەرنامەی نووسینەکەتدا Bêhele Sorani یان Bêhele Sorani Notes هەڵبژێرە. وشەی بێ هێڵیش دەکرێت هەڵە بێت.
 
@@ -28,10 +36,10 @@ Bêhele Kurmanji ji bo nivîsa Kurmancî bi alfabeya Hawar e. Xeta sor şaşiyek
 
 | Tu dinivîsî | Nîşan | Rast |
 | --- | --- | --- |
-| cawa | Xeta sor di bin peyvê de | çawa |
-| baș | Xeta şîn di bin ș de | baş |
-| na xwaze | Xeta sor di bin na de | naxwaze |
-| bi kurdi | Xeta sor di bin kurdi de, li kêleka bi | bi kurdî |
+| `evarê` | Xeta sor di bin peyvê de | `êvarê` |
+| `baș` | Xeta şîn di bin ș de | `baş` |
+| `na xwaze` | Xeta sor di bin na de | `naxwaze` |
+| `bi kurdi` | Xeta sor di bin kurdi de, li kêleka bi | `bi kurdî` |
 
 Pelê TTF saz bike û di bernameya xwe ya nivîsandinê de Bêhele Kurmanji an Bêhele Kurmanji Notes hilbijêre. Peyveke bê xet jî dikare şaş be.
 
@@ -41,14 +49,18 @@ Pelê TTF saz bike û di bernameya xwe ya nivîsandinê de Bêhele Kurmanji an B
 | --- | ---: | ---: |
 | Wikipedia words counted for rule development | 10,038,006 | 5,942,152 |
 | FineWeb-2 words counted for rule development | 164,033,477 | 155,880,180 |
-| Whole-word rules | 50,000 | 44,289 |
-| Neighbor rules | 20 | 229 |
-| Regular WOFF2, bytes | 911,840 | 347,652 |
-| Notes WOFF2, bytes | 1,101,472 | 443,300 |
+| Whole-word rules | 49,813 | 43,502 |
+| Neighbor rules | 2,406 | 96 |
+| Regular WOFF2, bytes | 654,516 | 347,244 |
+| Notes WOFF2, bytes | 790,664 | 440,072 |
 
-Corpus counts are from the [corpus measurements](RESULTS.md#corpus-and-holdout). Rule counts are the lengths of `wrong` and `near` in [rules/](rules/). Font sizes are byte counts of the files in [fonts/](fonts/).
+Corpus counts are from the [corpus measurements](RESULTS.md#corpus-and-holdout). Rule counts come from `wrong`, `near`, and `near_between` in [rules/](rules/). Font sizes are byte counts of the files in [fonts/](fonts/).
+
+The [version 1.100 checks](RESULTS.md#version-1100-checks) report coverage and agreement for these files.
 
 ## Use it
+
+**On the site.** Open the review list to see proposed replacements. Select a change to locate it in the editor. Use the row checkbox for all occurrences, or expand the count and use the individual checkbox. Select the row text again to move to the next occurrence. Choices stay when you close and reopen the list without editing. You can copy the editor text as displayed, or apply and copy the selected changes. Undo restores the editor text.
 
 **On your computer.** Install the [Sorani Regular](fonts/BeheleSorani-Regular.ttf), [Sorani Notes](fonts/BeheleSoraniNotes-Regular.ttf), [Kurmanji Regular](fonts/BeheleKurmanji-Regular.ttf), or [Kurmanji Notes](fonts/BeheleKurmanjiNotes-Regular.ttf) TTF and select it in your editor. Marks require support for OpenType contextual substitutions and color fonts. Give Notes extra line spacing if hints crowd the next line.
 
@@ -77,16 +89,17 @@ box.addEventListener("input", () => {
 });
 ```
 
-**To fix the text itself.** [examples/fix.js](examples/fix.js) applies the matching rules and writes corrected text to standard output. Read the result before using it.
+**To fix the text itself.** Import `fix` from [examples/fix.js](examples/fix.js) and pass a rule file and language. Review the resulting text before using it.
 
-```sh
-node examples/fix.js ckb 'من دە چم.'
-node examples/fix.js kmr 'Ez bi kurdi diaxivim.'
+```js
+const { fix } = require("./examples/fix.js");
+console.log(fix("من دە چم.", require("./rules/ckb.json"), "ckb"));
+console.log(fix("Ez bi kurdi diaxivim.", require("./rules/kmr.json"), "kmr"));
 ```
 
 ## Limits
 
-Bêhele misses many errors and sometimes marks valid words, names, and passages in other languages. A word can lose its mark when a line break separates it from the neighbor that decides the rule. Badini in Arabic script is outside the coverage. DirectWrite, Microsoft Word, and Windows were not tested. See [RESULTS.md](RESULTS.md) for recall and known differences between the font and fixer.
+Bêhele misses many errors and can mark valid words, names, and passages in other languages. A line break can hide a mark that depends on a neighboring word. Badini in Arabic script is outside the coverage and may get false marks. Windows, DirectWrite, and Microsoft Word are untested. A language model judged the spelling accuracy samples without native speaker validation. See [RESULTS.md](RESULTS.md) for recall and differences between the font and fixer. Proposals and corrections are welcome as [issues](https://github.com/choxos/behele/issues).
 
 ## How it works
 
@@ -146,7 +159,7 @@ To create `data/counts-ckb.json` and `data/counts-kmr.json`, run `rules/count.py
 .venv/bin/python -B rules/make_kmr.py --hunspell "$HUNSPELL_LIBRARY"
 ```
 
-Set `HUNSPELL_LIBRARY` to the path of the 1.7.2 shared library, or omit the flag and its argument to use the library installed on the system. These commands replace `rules/ckb.json` and `rules/kmr.json`. Use `--output PATH` on either command to compare a fresh build before replacing a rule file. Corpora, counts, lexical inputs, and caches stay under the ignored `data/` directory. Kurmanji review decisions are in `rules/reviewed_kmr.json`. Source revisions and snapshot dates are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+Set `HUNSPELL_LIBRARY` to the path of the 1.7.2 shared library, or omit the flag and its argument to use the library installed on the system. These commands replace `rules/ckb.json` and `rules/kmr.json`. Use `--output PATH` on either command to compare a fresh build before replacing a rule file. Corpora, counts, lexical inputs, and caches stay under the ignored `data/` directory. Source revisions and snapshot dates are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Credits and license
 
