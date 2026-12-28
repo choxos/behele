@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bêhele example</title>
+<style>
+  @font-face {
+    font-family: Bêhele;
+    src: url(../docs/BeheleSoraniNotes-Regular.woff2) format("woff2");
+    font-display: swap;
+  }
+  body { margin: 2rem; font: 1rem system-ui; }
+  textarea { display: block; box-sizing: border-box; width: 100%; max-width: 30rem;
+    margin: .5rem 0; font: 1.8rem/2.2 Bêhele, sans-serif; }
+</style>
+<h1>Bêhele example</h1>
+<label for="text">Sorani text</label>
+<textarea id="text" lang="ckb" dir="rtl" rows="3" spellcheck="false">ئێمه کتێب دەخوێنین.</textarea>
+<button id="fix" disabled>Fix text</button>
+<output id="status" role="status">Correction rules are unavailable.</output>
+<script src="../docs/fix.js"></script>
+<script src="../docs/rules-ckb.js"></script>
+<script>
+  const editor = document.querySelector("#text");
+  const button = document.querySelector("#fix");
+  const status = document.querySelector("#status");
+  const rules = globalThis.BeheleRules?.ckb;
+  if (rules && globalThis.makeBehele) {
+    const fix = makeBehele(rules, "ckb");
+    status.textContent = "";
+    button.disabled = false;
+    button.onclick = () => {
+      const result = fix(editor.value);
+      editor.value = result.text;
+      status.textContent = `${result.fixed} fixed, ${result.left} for review.`;
+    };
+  }
+</script>
+</html>
